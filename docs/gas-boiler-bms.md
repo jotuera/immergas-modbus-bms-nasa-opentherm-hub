@@ -33,7 +33,7 @@ Port: 9600 baud, 8E1, slave address 1.
 | VICTRIX EXTRA (28 / 32, 12 / 24 / 35 PLUS) | `gb_extra` | D+ / D−, X40 stays | P.18 = 2 (BMS), P.11 = 1 (code 69) |
 | VICTRIX PRO V2 EU (and its simple cascade) | `gb_pro` | **T+ / T−** of terminal block A38, X40 removed | nothing to switch on (code 123 only for the port) |
 | **IMG-BUS boilers through the IU23 interface** (VICTRIX ZEUS, ZEUS SUPERIOR, EXA, TERA, OMNIA, HERCULES (MINI) CONDENSING, MAIOR TT, KW TT, ARES CONDENSING 32 …) – *hypothesis* | `gb_iu23` | IU23 (kit 3.029912) on the remote terminals **44 / 41** instead of the CAR V2; the hub on its RS485 A / B | nothing in the boiler; IU23 dip switches = address 21–36 (all OFF = 21); port 9600 **8N2** |
-| **MAGIS M TOP** heat pump (R290, E-BOX TOP) | `gb_mtop` | **BMS+ / BMS−** of the E-BOX TOP (A13), termination dip switch SW1.2 | panel menu P: P021 = On (control), P022 = 1, P023 = 3 (9600), P024 = 1 (even / 1) – check P023 / P024 first, users found 2400 baud at delivery |
+| **MAGIS M TOP** heat pump (R290, E-BOX TOP) | `gb_mtop` | **BMS+ / BMS−** of the E-BOX TOP (A13), termination dip switch SW1.2 | panel menu P: P021 = On (control), P022 = 1, P023 = 3 (9600), P024 = 1 (even / 1) – check P023 / P024 first, users found 2400 baud at delivery; **firmware v2.0** of the E-BOX TOP / Nexis needed (v1.0x does not answer) – read the warning below |
 
 The older VICTRIX PRO 2 ErP is not on this list: its manuals describe no Modbus, OpenTherm or IMG BUS, only an on/off
 thermostat, a 0–10 V input and the cascade bus.
@@ -45,8 +45,8 @@ Wiring rules:
   the boiler; MAGIS M TOP – dip switch SW1.2 of the E-BOX TOP.
 - **No Dominus** on the same bus: *Modbus / Type* is Dominus **or** BMS.
 
-Factory port: **9600 baud, 8E1, slave address 1** on all of them (MAGIS M TOP: from the installer manual's P table –
-the first unit tested gave no answer in any setting, so the M TOP BMS is not confirmed yet). PRO V2 EU: 120 Ω termination with the TRD – T− bridge
+Factory port: **9600 baud, 8E1, slave address 1** on all of them (MAGIS M TOP: confirmed on a unit with
+firmware v2.0; with v1.0x the port gave no answer in any setting). PRO V2 EU: 120 Ω termination with the TRD – T− bridge
 and, when the master has no pull-ups, the TR+ – T+ and TR− – T− bridges.
 
 <img src="images/en/gas-boiler-bms-wiring.svg" alt="Wiring of the hub to the BMS port of the boiler" width="100%">
@@ -144,6 +144,13 @@ and bit4 silent mode; 513 max. power (0–1000 = 0–100 %); 773 pressure in **0
 1028 / 1029 cooling max / min. No COP, compressor frequency or energy – the heat pump shows itself as a heat generator.
 `gb_mtop` adds *Request type* (heating / cooling), *Allow cooling*, *DHW ECO*, *CH before DHW*, *Silent mode* and
 *Upper power limit*; the *Heat request* switch of `gb_core` then sends the chosen request.
+
+> ⚠️ **MAGIS M TOP – known problem (v2.0, under investigation).** The first unit answers with the manual's defaults
+> and the status word (0) can be read without trouble, but a read of the flow / return temperature (768 / 769) makes
+> the Nexis panel reboot every time, even with P021 = Off and a Wi-Fi Gateway on D+ / D-. Every reboot also stops the
+> heating, because the unit heats only while its zone panel (the Nexis) is on D+ / D-. `gb_sensors` reads 768–777 in
+> one block, so **do not run `gb_mtop` on an M TOP until this is solved**. If you have an M TOP, please report your
+> result in the forum thread.
 
 **IU23 – IMG-BUS boilers (hypothesis).** The Immergas IU23 interface (kit 3.029912, instructions 1.043047) turns the
 IMG-BUS remote bus of a boiler into a Modbus RTU slave: 9600 baud, 8N2, address 21–36 by four dip switches, powered from

@@ -7,8 +7,11 @@
 # (Nexis, Gateway). Panel menu General / Advanced / P: P021 = On (generator control; Off = read only), P022 = address 1,
 # P023 = 3 (9600), P024 = 1 (even, 1 stop) - users found P023 = 1 (2400) and P024 = 3 at delivery, check them first.
 # Frame: 9600 8E1, address 1 - the factory values of the installer manual's P table (and of register 61441, code 1 =
-# even / 1 stop), the same as the gas boilers. Not confirmed on a unit yet: the first tester got no answer in any
-# P022 / P023 / P024 combination (E144 with P021 = On).
+# even / 1 stop), the same as the gas boilers. Confirmed on a unit with firmware v2.0 (E-BOX TOP, heat pump, Nexis);
+# v1.0x gave no answer in any P022 / P023 / P024 combination (E144 with P021 = On).
+# WARNING (1.11.24, under investigation): on that unit (v2.0, Wi-Fi Gateway on D+ / D-) a read of 768 or 769 makes the
+# Nexis panel reboot every time, even with P021 = Off, and the heating stops with it. gb_sensors reads 768-777 in one
+# block every gb_fast_interval - do not run this package on an M TOP until it is solved.
 # Part of jotuera/immergas-modbus-bms-nasa-opentherm-hub (PolyForm Noncommercial 1.0.0). Loaded by the main YAML through `packages:`.
 
 globals:

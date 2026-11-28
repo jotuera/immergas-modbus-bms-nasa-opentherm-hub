@@ -33,7 +33,7 @@ Port: 9600 bodów, 8E1, adres slave 1.
 | VICTRIX EXTRA (28 / 32, 12 / 24 / 35 PLUS) | `gb_extra` | D+ / D−, X40 zostaje | P.18 = 2 (BMS), P.11 = 1 (kod 69) |
 | VICTRIX PRO V2 EU (także prosta kaskada) | `gb_pro` | **T+ / T−** listwy A38, X40 zdjęta | nic nie trzeba włączać (kod 123 tylko dla parametrów portu) |
 | **Kotły IMG-BUS przez interfejs IU23** (VICTRIX ZEUS, ZEUS SUPERIOR, EXA, TERA, OMNIA, HERCULES (MINI) CONDENSING, MAIOR TT, KW TT, ARES CONDENSING 32 …) – *hipoteza* | `gb_iu23` | IU23 (kit 3.029912) na zaciskach pilota **44 / 41** zamiast CAR V2; hub na jego RS485 A / B | nic w kotle; dipswitche IU23 = adres 21–36 (wszystkie OFF = 21); port 9600 **8N2** |
-| Pompa ciepła **MAGIS M TOP** (R290, E-BOX TOP) | `gb_mtop` | **BMS+ / BMS−** płyty E-BOX TOP (A13), terminacja przełącznikiem SW1.2 | menu P panelu: P021 = On (sterowanie), P022 = 1, P023 = 3 (9600), P024 = 1 (even / 1) – najpierw sprawdź P023 / P024, użytkownicy zastali fabrycznie 2400 bodów |
+| Pompa ciepła **MAGIS M TOP** (R290, E-BOX TOP) | `gb_mtop` | **BMS+ / BMS−** płyty E-BOX TOP (A13), terminacja przełącznikiem SW1.2 | menu P panelu: P021 = On (sterowanie), P022 = 1, P023 = 3 (9600), P024 = 1 (even / 1) – najpierw sprawdź P023 / P024, użytkownicy zastali fabrycznie 2400 bodów; potrzebny **firmware v2.0** E-BOX TOP / Nexis (v1.0x nie odpowiada) – przeczytaj ostrzeżenie niżej |
 
 Starszego VICTRIX PRO 2 ErP nie ma na tej liście: jego instrukcje nie opisują Modbusa, OpenTherm ani IMG BUS, tylko termostat
 on/off, wejście 0–10 V i magistralę kaskady.
@@ -45,8 +45,8 @@ Zasady podłączenia:
   MAGIS M TOP – przełącznik SW1.2 płyty E-BOX TOP.
 - **Bez Dominusa** na tej samej magistrali: *Modbus / Typ* to Dominus **albo** BMS.
 
-Port fabrycznie: **9600 bodów, 8E1, adres slave 1** we wszystkich (MAGIS M TOP: z tabeli P instrukcji instalatora –
-pierwsza testowana pompa nie odpowiedziała przy żadnym ustawieniu, więc BMS M TOP nie jest jeszcze potwierdzony). PRO V2 EU: terminacja 120 Ω mostkiem TRD – T−,
+Port fabrycznie: **9600 bodów, 8E1, adres slave 1** we wszystkich (MAGIS M TOP: potwierdzone na pompie z
+firmware v2.0; z v1.0x port nie odpowiadał przy żadnym ustawieniu). PRO V2 EU: terminacja 120 Ω mostkiem TRD – T−,
 a gdy master nie ma rezystorów podciągających – mostki TR+ – T+ i TR− – T−.
 
 <img src="images/gas-boiler-bms-wiring.svg" alt="Podłączenie huba do portu BMS kotła" width="100%">
@@ -145,6 +145,13 @@ chłodzenie** / 0x00 koniec, starszy bajt bit0 CO przed CWU i bit4 tryb cichy; 5
 częstotliwości sprężarki ani energii – pompa przedstawia się jako generator ciepła. `gb_mtop` dodaje *Rodzaj żądania*
 (grzanie / chłodzenie), *Zezwól na chłodzenie*, *CWU ECO*, *CO przed CWU*, *Tryb cichy* i *Górny limit mocy*;
 przełącznik *Żądanie grzania* z `gb_core` wysyła wtedy wybrane żądanie.
+
+> ⚠️ **MAGIS M TOP – znany problem (v2.0, w trakcie wyjaśniania).** Pierwsza pompa odpowiada na ustawieniach
+> z instrukcji, a słowo stanu (0) czyta się bez problemu, ale odczyt temperatury zasilania / powrotu (768 / 769) za
+> każdym razem restartuje panel Nexis, także przy P021 = Off i z Gatewayem Wi-Fi na D+ / D-. Każdy restart zatrzymuje
+> też grzanie, bo pompa grzeje tylko wtedy, gdy jej panel strefy (Nexis) jest na D+ / D-. `gb_sensors` czyta 768–777
+> jednym blokiem, więc **nie uruchamiaj `gb_mtop` na M TOP, dopóki problem nie zostanie wyjaśniony**. Jeśli masz
+> M TOP, podziel się wynikiem w wątku na forum.
 
 **IU23 – kotły IMG-BUS (hipoteza).** Interfejs Immergas IU23 (kit 3.029912, instrukcja 1.043047) zamienia magistralę
 pilota IMG-BUS kotła na slave Modbus RTU: 9600 bodów, 8N2, adres 21–36 czterema dipswitchami, zasilany z IMG BUS
