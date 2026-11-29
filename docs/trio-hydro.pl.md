@@ -77,6 +77,22 @@ strefowej wyłączone – hub tylko słucha. Pakietu `ot_3v3_supply` nie ma (3,3
 3. Sprawdź połączenie OpenTherm z kotłem i z jednostką wewnętrzną (HYBRID) oraz sniffery F1/F2 i magistrali
    strefowej w diagnostyce – potem nagraj logi ([Zbieranie logów](collecting-logs.pl.md)).
 
+## F1 / F2 w TRIO HYDRO – pierwsze wyniki
+
+Pierwszy test przeszedł na **TRIO HYDRO HYBRID 8** (tylko nasłuch, listopad 2026,
+[issue #8](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/8)). Strona Samsunga dekoduje się jak
+w MAGIS, z tymi różnicami (szczegóły w [mapie PDU F1/F2](ff-nasa-pdu-map.pl.md#trio-hydro-hybrid-8)):
+
+- Jednostka wewnętrzna ma adres **`20.00.00`** – przykłady TRIO ustawiają `f1f2_indoor_address: "20.00.00"` (z domyślnym
+  dla MAGIS 20.00.01 większość wartości jednostki wewnętrznej zostaje pusta).
+- Przykłady ładują dwa pakiety TRIO: **`f1f2_trio`** (czujniki wody jednostki zewnętrznej co ~11 s i szybsza delta T,
+  zapotrzebowanie Thermo, rzeczywisty tryb pracy, limity temperatur) oraz **`f1f2_fsv_passive`** (FSV, które TRIO
+  rozgłasza, odczytywane bez wysyłania czegokolwiek).
+- **CWU, pompą i zaworem 3-drogowym steruje elektronika Immergasa:** encje CWU / pompy / zaworu Samsunga zostają na 0
+  w trybie CWU. Cykl CWU widać na F1 / F2 tylko po celu wody (`0x4247`) rosnącym do nastawy CWU.
+- **Prąd jednostki zewnętrznej** (`0x8217`) to prąd sprężarki, ok. połowa prądu z sieci; wartości mocy to sumy minutowe,
+  ok. 50 s za licznikiem.
+
 ## Co zrobiłby tester
 
 1. **Najpierw część elektryczna, tylko odczyt.** Moduł RS485 na F1 / F2 równolegle (tylko słucha), jak w

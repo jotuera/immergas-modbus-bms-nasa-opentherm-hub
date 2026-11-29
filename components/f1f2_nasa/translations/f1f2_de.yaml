@@ -27,6 +27,18 @@ sensors:
   operation_mode: Betriebsmodus Innengerät (4=Heizen)
   control_reference: EHS-Regelgröße (1=Wasseraustritt)
   status_bits_440e: Statusbits Innengerät (440E)
+  odu_water_in: Außeneinheit Wasser Eintritt TW1 (82DF)
+  odu_water_out: Außeneinheit Wasser Austritt TW2 (82E0)
+  odu_eva_in: Außeneinheit EVA Eintritt (82DE)
+  operation_mode_real: Tatsächlicher Betriebsmodus Innengerät (4=Heizen)
+  water_law_target: Heizkurven-Sollwert (Water Law)
+  water_request: Angeforderte Vorlauftemperatur 4202 (Kandidat)
+  freq_request_82b6: Verdichterfrequenz-Anforderung 82B6 (Kandidat)
+  phase_current_82db: NASA Außen-PDU 82DB Phasenstrom RAW
+  cooling_upper_limit: Obere Temperaturgrenze Kühlen
+  cooling_lower_limit: Untere Temperaturgrenze Kühlen
+  heating_upper_limit: Obere Temperaturgrenze Heizen
+  heating_lower_limit: Untere Temperaturgrenze Heizen
   raw_0402: NASA Innen-PDU 0402 LONG RAW
   raw_0411: NASA Innen-PDU 0411 LONG RAW
   raw_0412: NASA Innen-PDU 0412 LONG RAW
@@ -101,6 +113,7 @@ binary_sensors:
   night_limit: Verdichter-Nachtbegrenzung (U11)
   odu_run_command: Betriebsbefehl Außeneinheit
   indoor_demand: Anforderung Inneneinheit
+  thermo_demand: Thermo-Anforderung (4028)
   night_mode: Nachtfunktion (U11) aktiv
 
 text_sensors:
@@ -111,6 +124,7 @@ text_sensors:
   system_error: Systemfehler
   dhw_mode: Warmwassermodus
   operation_mode_text: Betriebsmodus Innengerät
+  operation_mode_real_text: Tatsächlicher Betriebsmodus Innengerät
   three_way_valve_text: Position 3-Wege-Ventil
   firmware_outdoor: Firmware Außengerät
   firmware_outdoor_eeprom: EEPROM Außengerät

@@ -27,6 +27,18 @@ sensors:
   operation_mode: Beltéri üzemmód (4=fűtés)
   control_reference: EHS szabályozási alap (1=kimenő víz)
   status_bits_440e: Beltéri állapotbitek (440E)
+  odu_water_in: Kültéri egység víz be TW1 (82DF)
+  odu_water_out: Kültéri egység víz ki TW2 (82E0)
+  odu_eva_in: Kültéri egység EVA be (82DE)
+  operation_mode_real: Beltéri egység tényleges üzemmódja (4=fűtés)
+  water_law_target: Fűtési görbe célérték (Water Law)
+  water_request: Kért előremenő vízhőmérséklet 4202 (jelölt)
+  freq_request_82b6: Kompresszor frekvenciakérés 82B6 (jelölt)
+  phase_current_82db: NASA kültéri PDU 82DB fázisáram RAW
+  cooling_upper_limit: Hűtés felső hőmérséklet-határ
+  cooling_lower_limit: Hűtés alsó hőmérséklet-határ
+  heating_upper_limit: Fűtés felső hőmérséklet-határ
+  heating_lower_limit: Fűtés alsó hőmérséklet-határ
   raw_0402: NASA beltéri PDU 0402 LONG RAW
   raw_0411: NASA beltéri PDU 0411 LONG RAW
   raw_0412: NASA beltéri PDU 0412 LONG RAW
@@ -100,6 +112,7 @@ binary_sensors:
   night_limit: Kompresszor éjszakai korlát (U11)
   odu_run_command: Kültéri egység indítási parancs
   indoor_demand: Beltéri egység igénye
+  thermo_demand: Thermo igény (4028)
   night_mode: Éjszakai funkció (U11) aktív
 
 text_sensors:
@@ -110,6 +123,7 @@ text_sensors:
   system_error: Rendszerhiba állapot
   dhw_mode: HMV mód
   operation_mode_text: Beltéri üzemmód
+  operation_mode_real_text: Beltéri egység tényleges üzemmódja
   three_way_valve_text: 3-járatú szelep állása
   firmware_outdoor: Kültéri egység firmware
   firmware_outdoor_eeprom: Kültéri egység EEPROM

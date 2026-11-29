@@ -27,6 +27,18 @@ sensors:
   operation_mode: Bedrijfsmodus binnenunit (4=verwarmen)
   control_reference: Regeling op basis van (1=wateruitlaat)
   status_bits_440e: Statusbits binnenunit (440E)
+  odu_water_in: Buitenunit water in TW1 (82DF)
+  odu_water_out: Buitenunit water uit TW2 (82E0)
+  odu_eva_in: Buitenunit EVA in (82DE)
+  operation_mode_real: Werkelijke bedrijfsmodus binnenunit (4=Verwarmen)
+  water_law_target: Stooklijn-setpoint (Water Law)
+  water_request: Gevraagde aanvoertemperatuur 4202 (kandidaat)
+  freq_request_82b6: Compressorfrequentie-aanvraag 82B6 (kandidaat)
+  phase_current_82db: NASA buiten-PDU 82DB fasestroom RAW
+  cooling_upper_limit: Bovengrens temperatuur koelen
+  cooling_lower_limit: Ondergrens temperatuur koelen
+  heating_upper_limit: Bovengrens temperatuur verwarmen
+  heating_lower_limit: Ondergrens temperatuur verwarmen
   raw_0402: NASA PDU binnen 0402 LONG RAW
   raw_0411: NASA PDU binnen 0411 LONG RAW
   raw_0412: NASA PDU binnen 0412 LONG RAW
@@ -101,6 +113,7 @@ binary_sensors:
   night_limit: Nachtlimiet compressor (U11)
   odu_run_command: Startopdracht buitenunit
   indoor_demand: Vraag binnenunit
+  thermo_demand: Thermo-vraag (4028)
   night_mode: Nachtfunctie U11 actief
 
 text_sensors:
@@ -111,6 +124,7 @@ text_sensors:
   system_error: Systeemfout
   dhw_mode: SWW-modus
   operation_mode_text: Bedrijfsmodus binnenunit
+  operation_mode_real_text: Werkelijke bedrijfsmodus binnenunit
   three_way_valve_text: Stand 3-wegklep
   firmware_outdoor: Firmware buitenunit
   firmware_outdoor_eeprom: EEPROM buitenunit

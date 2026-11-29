@@ -27,6 +27,18 @@ sensors:
   operation_mode: Modo de funcionamiento de la unidad interior (4=calefacción)
   control_reference: Referencia de control EHS (1=salida de agua)
   status_bits_440e: Bits de estado de la unidad interior (440E)
+  odu_water_in: Unidad exterior agua entrada TW1 (82DF)
+  odu_water_out: Unidad exterior agua salida TW2 (82E0)
+  odu_eva_in: Unidad exterior EVA entrada (82DE)
+  operation_mode_real: Modo de funcionamiento real unidad interior (4=Calor)
+  water_law_target: Consigna curva climática (Water Law)
+  water_request: Temperatura de impulsión solicitada 4202 (candidato)
+  freq_request_82b6: Solicitud de frecuencia del compresor 82B6 (candidato)
+  phase_current_82db: NASA PDU exterior 82DB corriente de fase RAW
+  cooling_upper_limit: Límite superior temperatura refrigeración
+  cooling_lower_limit: Límite inferior temperatura refrigeración
+  heating_upper_limit: Límite superior temperatura calefacción
+  heating_lower_limit: Límite inferior temperatura calefacción
   raw_0402: NASA PDU interior 0402 LONG RAW
   raw_0411: NASA PDU interior 0411 LONG RAW
   raw_0412: NASA PDU interior 0412 LONG RAW
@@ -101,6 +113,7 @@ binary_sensors:
   night_limit: Límite nocturno del compresor (U11)
   odu_run_command: Orden de marcha de la unidad exterior
   indoor_demand: Demanda de la unidad interior
+  thermo_demand: Demanda Thermo (4028)
   night_mode: Función nocturna (U11) activa
 
 text_sensors:
@@ -111,6 +124,7 @@ text_sensors:
   system_error: Estado de error del sistema
   dhw_mode: Modo ACS
   operation_mode_text: Modo de funcionamiento de la unidad interior
+  operation_mode_real_text: Modo de funcionamiento real unidad interior
   three_way_valve_text: Posición de la válvula de 3 vías
   firmware_outdoor: Firmware de la unidad exterior
   firmware_outdoor_eeprom: EEPROM de la unidad exterior

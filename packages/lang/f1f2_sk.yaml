@@ -9,6 +9,7 @@ substitutions:
   n_f1f2_night_limit_pct: "Nočný limit výkonu"
   n_f1f2_discovery: "Discovery (záznam zmien s kontextom)"
   n_f1f2_flow_delta: "Rozdiel výstup-spiatočka"
+  n_f1f2_flow_delta_odu: "Rozdiel teplôt výstup-vstup (snímače vonkajšej jednotky)"
   n_f1f2_daily_energy: "Spotrebovaná energia dnes"
   n_f1f2_cop_instant: "COP okamžitý"
   n_f1f2_cop_total: "COP celkový"

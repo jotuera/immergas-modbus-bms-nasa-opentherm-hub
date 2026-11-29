@@ -77,6 +77,22 @@ off – the hub only listens. The `ot_3v3_supply` package is not used (the regul
 3. Check the OpenTherm boiler and room unit connection (HYBRID) and the F1/F2 and zone bus sniffers in the
    diagnostics – then record the logs ([Collecting logs](collecting-logs.md)).
 
+## F1 / F2 on a TRIO HYDRO – first results
+
+The first test ran on a **TRIO HYDRO HYBRID 8** (listen only, November 2026,
+[issue #8](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/8)). The Samsung side is decoded as
+on the MAGIS, with these differences (details in the [F1/F2 PDU map](ff-nasa-pdu-map.md#trio-hydro-hybrid-8)):
+
+- The indoor unit is at **`20.00.00`** – the TRIO examples set `f1f2_indoor_address: "20.00.00"` (with the MAGIS default
+  20.00.01 most indoor values stay empty).
+- The examples load two TRIO packages: **`f1f2_trio`** (the outdoor unit's water sensors every ~11 s and a faster delta T,
+  thermo demand, real operation mode, temperature limits) and **`f1f2_fsv_passive`** (FSVs the TRIO broadcasts, read
+  without sending anything).
+- **DHW, pump and 3-way valve are run by the Immergas electronics:** the Samsung DHW / pump / valve entities stay at 0
+  in DHW mode. A DHW cycle shows on F1 / F2 only as the water target (`0x4247`) going up to the DHW setpoint.
+- **Outdoor current** (`0x8217`) is the compressor current, about half of the mains current; the power values are
+  one-minute sums, about 50 s behind a meter.
+
 ## What a tester would do
 
 1. **Electric part first, read only.** The RS485 unit on F1 / F2 in parallel (it only listens), as on the

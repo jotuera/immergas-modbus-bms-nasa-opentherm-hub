@@ -9,6 +9,7 @@ substitutions:
   n_f1f2_night_limit_pct: "Night capacity limit"
   n_f1f2_discovery: "Discovery (context change log)"
   n_f1f2_flow_delta: "Flow Temp Delta"
+  n_f1f2_flow_delta_odu: "Flow Temp Delta (outdoor unit sensors)"
   n_f1f2_daily_energy: "Daily Energy Consumed"
   n_f1f2_cop_instant: "COP - Instant"
   n_f1f2_cop_total: "COP - Total"

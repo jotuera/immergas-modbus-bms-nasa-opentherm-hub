@@ -27,6 +27,18 @@ sensors:
   operation_mode: Mode de fonctionnement unité intérieure (4=chauffage)
   control_reference: Référence de régulation EHS (1=eau en sortie)
   status_bits_440e: Bits d'état unité intérieure (440E)
+  odu_water_in: Unité extérieure eau entrée TW1 (82DF)
+  odu_water_out: Unité extérieure eau sortie TW2 (82E0)
+  odu_eva_in: Unité extérieure EVA entrée (82DE)
+  operation_mode_real: Mode de fonctionnement réel unité intérieure (4=Chauffage)
+  water_law_target: "Consigne loi d'eau (Water Law)"
+  water_request: Température de départ demandée 4202 (candidat)
+  freq_request_82b6: Demande de fréquence compresseur 82B6 (candidat)
+  phase_current_82db: NASA PDU extérieure 82DB courant de phase RAW
+  cooling_upper_limit: Limite haute température refroidissement
+  cooling_lower_limit: Limite basse température refroidissement
+  heating_upper_limit: Limite haute température chauffage
+  heating_lower_limit: Limite basse température chauffage
   raw_0402: NASA PDU intérieur 0402 LONG RAW
   raw_0411: NASA PDU intérieur 0411 LONG RAW
   raw_0412: NASA PDU intérieur 0412 LONG RAW
@@ -101,6 +113,7 @@ binary_sensors:
   night_limit: Limite nocturne du compresseur (U11)
   odu_run_command: "Ordre de marche de l'unité extérieure"
   indoor_demand: "Demande de l'unité intérieure"
+  thermo_demand: Demande Thermo (4028)
   night_mode: Fonction nocturne (U11) active
 
 text_sensors:
@@ -111,6 +124,7 @@ text_sensors:
   system_error: État d'erreur du système
   dhw_mode: Mode eau chaude
   operation_mode_text: Mode de fonctionnement unité intérieure
+  operation_mode_real_text: Mode de fonctionnement réel unité intérieure
   three_way_valve_text: Position de la vanne 3 voies
   firmware_outdoor: Firmware de l'unité extérieure
   firmware_outdoor_eeprom: EEPROM de l'unité extérieure

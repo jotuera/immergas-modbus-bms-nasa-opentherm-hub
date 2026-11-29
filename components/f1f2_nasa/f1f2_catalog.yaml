@@ -42,7 +42,22 @@ sensors:
   operation_mode:         {pdu: 0x4001, src: indoor, dec: raw, acc: 0}
   control_reference:      {pdu: 0x406F, src: indoor, dec: raw, acc: 0}
   status_bits_440e:       {pdu: 0x440E, src: indoor, dec: raw, acc: 0, status: candidate}
+  # 1.12.0, from a TRIO HYDRO HYBRID 8 (issue #8) and Samsung's NASA.ptc:
+  # 0x4002 = the operation mode really running (0x4001 = the requested one), same values
+  operation_mode_real:    {pdu: 0x4002, src: indoor, dec: raw, acc: 0}
+  # 0x4248 = water law (curve) target; 0 when the controller sends the water target itself (TRIO: 0x406F = 1)
+  water_law_target:       {pdu: 0x4248, src: indoor, dec: temp, unit: "°C", dc: temperature, sc: measurement, acc: 1}
+  # 0x4202 = equal to 0x4247 in every TRIO sample (30 °C heating, 55 °C DHW); meaning not confirmed
+  water_request:          {pdu: 0x4202, src: indoor, dec: temp, unit: "°C", dc: temperature, sc: measurement, acc: 1, status: candidate}
+  # 0x0411-0x0414 = temperature limits of the indoor unit: the value in the high word x0.1 (0x02260000 = 55.0 °C).
+  # The raw_041x keys below stay for existing configurations.
+  cooling_upper_limit:    {pdu: 0x0411, src: indoor, dec: raw, hi: true, mul: 0.1, unit: "°C", dc: temperature, acc: 1, cat: diagnostic}
+  cooling_lower_limit:    {pdu: 0x0412, src: indoor, dec: raw, hi: true, mul: 0.1, unit: "°C", dc: temperature, acc: 1, cat: diagnostic}
+  heating_upper_limit:    {pdu: 0x0413, src: indoor, dec: raw, hi: true, mul: 0.1, unit: "°C", dc: temperature, acc: 1, cat: diagnostic}
+  heating_lower_limit:    {pdu: 0x0414, src: indoor, dec: raw, hi: true, mul: 0.1, unit: "°C", dc: temperature, acc: 1, cat: diagnostic}
   # unknown / raw (diagnostic) - help welcome, see PDU_MAP.md
+  # (NASA.ptc: 0x0402 = LVAR_ad_address_rmc, 0x0415 = LVAR_ad_install_level_contact_control, 0x440A =
+  # LVAR_In_Device_staus_Heatpump_Boiler - the EHS diagnostics read bit 1 as the hydro flow switch; TRIO: always 1)
   raw_0402:               {pdu: 0x0402, src: indoor, dec: raw, acc: 0, cat: diagnostic, status: unknown}
   raw_0411:               {pdu: 0x0411, src: indoor, dec: raw, acc: 0, cat: diagnostic, status: unknown}
   raw_0412:               {pdu: 0x0412, src: indoor, dec: raw, acc: 0, cat: diagnostic, status: unknown}
@@ -65,6 +80,8 @@ sensors:
   power_consumed:         {pdu: 0x8413, src: outdoor, dec: raw, nan: [0xFFFFFFFF], unit: "W", dc: power, sc: measurement, acc: 0}
   outdoor_power:          {pdu: 0x8411, src: outdoor, dec: raw, nan: [0xFFFFFFFF], unit: "W", dc: power, sc: measurement, acc: 0}
   energy_consumed_total:  {pdu: 0x8414, src: outdoor, dec: raw, mul: 0.001, nan: [0xFFFFFFFF], unit: "kWh", dc: energy, sc: total_increasing, acc: 3}
+  # 0x8217 = VAR_out_sensor_ct1 = compressor current 1 (/10), not the mains current: on a TRIO HYDRO HYBRID 8 the mains
+  # current measured by a meter was about 2x this value (raw x 0.2, R2 > 0.99)
   outdoor_current:        {pdu: 0x8217, src: outdoor, dec: raw, mul: 0.1, unit: "A", dc: current, sc: measurement, acc: 1}
   heat_pump_voltage:      {pdu: 0x24FC, src: outdoor, dec: raw, nan: [0xFFFFFFFF], unit: "V", dc: voltage, sc: measurement, acc: 0}
   mains_voltage:          {pdu: 0x82ED, src: outdoor, dec: raw, unit: "V", dc: voltage, sc: measurement, acc: 0}
@@ -80,6 +97,15 @@ sensors:
   restart_inhibit:        {pdu: 0x8249, src: outdoor, dec: raw, acc: 0, status: observed}
   error_code:             {pdu: 0x8235, src: outdoor, dec: raw, acc: 0, icon: "mdi:alert"}
   linked_indoor_units:    {pdu: 0x0207, src: outdoor, dec: raw, acc: 0}
+  # 1.12.0: water side of the outdoor unit (TRIO HYDRO: every ~11 s, within 0.05 K of 0x4236 / 0x4238 / 0x4205 which come
+  # every ~40 s; a MAGIS PRO / COMBO V2 sends 65036 = unknown)
+  odu_water_in:           {pdu: 0x82DF, src: outdoor, dec: temp, unit: "°C", dc: temperature, sc: measurement, acc: 1}
+  odu_water_out:          {pdu: 0x82E0, src: outdoor, dec: temp, unit: "°C", dc: temperature, sc: measurement, acc: 1}
+  odu_eva_in:             {pdu: 0x82DE, src: outdoor, dec: temp, unit: "°C", dc: temperature, sc: measurement, acc: 1}
+  # 0x82B6 follows the order frequency 0x8236 (R2 0.994) but can read 60 while the limit is 58 Hz: a request before limits?
+  freq_request_82b6:      {pdu: 0x82B6, src: outdoor, dec: raw, unit: "Hz", dc: frequency, sc: measurement, acc: 0, cat: diagnostic, status: candidate}
+  # 0x82DB = VAR_OUT_PHASE_CURRENT, no scaling in NASA.ptc; stayed at 11 for 11 min while the mains current fell 11.4 -> 7.5 A
+  phase_current_82db:     {pdu: 0x82DB, src: outdoor, dec: raw, acc: 0, cat: diagnostic, status: unknown}
   # unknown / raw (diagnostic)
   raw_041b:               {pdu: 0x041B, src: outdoor, dec: raw, acc: 0, cat: diagnostic, status: unknown}
   raw_8201:               {pdu: 0x8201, src: outdoor, dec: raw, acc: 0, cat: diagnostic, status: unknown}
@@ -132,6 +158,8 @@ binary_sensors:
   odu_run_command:        {pdu: 0x8002, src: outdoor, icon: "mdi:play-circle-outline"}
   # 0x440E bit 0 = the indoor unit's demand (set at the start of a heat demand, bit 1 follows 2 s later; 0x400 idle)
   indoor_demand:          {pdu: 0x440E, src: indoor, mask: 0x1, icon: "mdi:fire"}
+  # 1.12.0: 0x4028 = ENUM_IN_STATE_THERMO (NASA.ptc), the thermo demand; same transitions as 0x440E bit 0 on a TRIO
+  thermo_demand:          {pdu: 0x4028, src: indoor, icon: "mdi:fire"}
 
 text_sensors:
   # mode: map (translations maps.<map>), error (translations errors), firmware (structure), hex (structure)
@@ -142,6 +170,7 @@ text_sensors:
   system_error:             {pdu: 0x8235, src: outdoor, mode: error}
   dhw_mode:                 {pdu: 0x4066, src: indoor, mode: map, map: dhw_mode}
   operation_mode_text:      {pdu: 0x4001, src: indoor, mode: map, map: operation_mode}
+  operation_mode_real_text: {pdu: 0x4002, src: indoor, mode: map, map: operation_mode}
   three_way_valve_text:     {pdu: 0x4067, src: indoor, mode: map, map: three_way_valve}
   firmware_outdoor:         {pdu: 0x0608, src: outdoor, mode: firmware, icon: "mdi:chip"}
   firmware_outdoor_eeprom:  {pdu: 0x060C, src: outdoor, mode: firmware, icon: "mdi:chip"}

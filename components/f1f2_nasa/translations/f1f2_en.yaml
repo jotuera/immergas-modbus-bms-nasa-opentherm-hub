@@ -28,6 +28,18 @@ sensors:
   operation_mode: Indoor Operation Mode (4=Heat)
   control_reference: EHS Control Reference (1=Water Out)
   status_bits_440e: Indoor Status Bits (440E)
+  odu_water_in: Outdoor Unit Water In TW1 (82DF)
+  odu_water_out: Outdoor Unit Water Out TW2 (82E0)
+  odu_eva_in: Outdoor Unit EVA In (82DE)
+  operation_mode_real: Indoor Actual Operation Mode (4=Heat)
+  water_law_target: Water Law Target
+  water_request: Requested Water Outlet Temp 4202 (candidate)
+  freq_request_82b6: Compressor Frequency Request 82B6 (candidate)
+  phase_current_82db: NASA Outdoor PDU 82DB Phase Current RAW
+  cooling_upper_limit: Cooling Upper Temperature Limit
+  cooling_lower_limit: Cooling Lower Temperature Limit
+  heating_upper_limit: Heating Upper Temperature Limit
+  heating_lower_limit: Heating Lower Temperature Limit
   raw_0402: NASA Indoor PDU 0402 LONG RAW
   raw_0411: NASA Indoor PDU 0411 LONG RAW
   raw_0412: NASA Indoor PDU 0412 LONG RAW
@@ -102,6 +114,7 @@ binary_sensors:
   night_limit: Compressor night limit (U11)
   odu_run_command: Outdoor Unit Run Command
   indoor_demand: Indoor Unit Demand
+  thermo_demand: Thermo Demand (4028)
   night_mode: Night function (U11) active
 
 text_sensors:
@@ -112,6 +125,7 @@ text_sensors:
   system_error: System Error Status
   dhw_mode: Hot Water Mode
   operation_mode_text: Indoor Operation Mode
+  operation_mode_real_text: Indoor Actual Operation Mode
   three_way_valve_text: 3-Way Valve Position
   firmware_outdoor: Outdoor Unit Firmware
   firmware_outdoor_eeprom: Outdoor Unit EEPROM

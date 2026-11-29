@@ -214,7 +214,10 @@ async def to_code(config):
         cg.add(var.add_class_label(int(cls), str(label)))
     # bus map: every message id of the catalog and the FSV list counts as described, also when this configuration
     # does not create its entity
-    known = sorted({int(e["pdu"]) for e in list(CATALOG.values()) + list(FSV.values()) if isinstance(e, dict) and "pdu" in e})
+    # (1.12.0: the catalog is nested by platform - before, only the FSV ids were registered)
+    entries = [e for section in CATALOG.values() if isinstance(section, dict) for e in section.values()]
+    entries += list(FSV.values())
+    known = sorted({int(e["pdu"]) for e in entries if isinstance(e, dict) and "pdu" in e})
     for pdu in known:
         cg.add(var.add_known_id(pdu))
     if CONF_FLOW_CONTROL_PIN in config:

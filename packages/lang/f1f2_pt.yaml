@@ -9,6 +9,7 @@ substitutions:
   n_f1f2_night_limit_pct: "Limite noturno de capacidade"
   n_f1f2_discovery: "Discovery (registo de alterações com contexto)"
   n_f1f2_flow_delta: "Diferença ida-retorno"
+  n_f1f2_flow_delta_odu: "Delta T ida-retorno (sensores unidade exterior)"
   n_f1f2_daily_energy: "Energia consumida hoje"
   n_f1f2_cop_instant: "COP instantâneo"
   n_f1f2_cop_total: "COP total"

@@ -228,7 +228,41 @@ Never broadcast - the component reads them at boot (+30 s) and every `poll_inter
 | 5093 | `0x42DE` | Smart Grid - DHW shift | raw |  |  |
 | 5094 | `0x411D` | Smart Grid - DHW mode | enum |  | 0 Heat-pump limit (FSV 3021), 1 Booster to 70 C |
 
+## TRIO HYDRO (HYBRID 8)
+
+First checked listen-only on a **TRIO HYDRO HYBRID 8** (indoor firmware 8.11, outdoor HYBRID 8) in
+[issue #8](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/8): 11 772 frames compared with the
+A26 panel, an external meter on the outdoor unit and Samsung's `NASA.ptc`. Since 1.12.0:
+
+- **Addresses:** indoor unit `20.00.00` (not `20.00.01` as on a Magis), outdoor `10.00.00`. The TRIO examples set it.
+- **Package `f1f2_trio`** – values the TRIO broadcasts:
+
+| PDU | src | key | name (EN) | dec | unit | notes |
+|---|---|---|---|---|---|---|
+| `0x82DF` | outdoor | `odu_water_in` | Outdoor Unit Water In TW1 (82DF) | temp | °C | Within 0.05 K of `0x4236`, every ~11 s (indoor ~40 s). 65036 on a Magis. |
+| `0x82E0` | outdoor | `odu_water_out` | Outdoor Unit Water Out TW2 (82E0) | temp | °C | Within 0.05 K of `0x4238`. *Flow Temp Delta (outdoor unit sensors)* = 82E0 − 82DF. |
+| `0x82DE` | outdoor | `odu_eva_in` | Outdoor Unit EVA In (82DE) | temp | °C | Within 0.07 K of `0x4205`. |
+| `0x4002` | indoor | `operation_mode_real` | Indoor Actual Operation Mode | raw | | The mode really running (`0x4001` = requested); text sensor `operation_mode_real_text`. |
+| `0x4248` | indoor | `water_law_target` | Water Law Target | temp | °C | 0 on the TRIO: the Immergas controller sends the water target itself (`0x406F` = 1). |
+| `0x4202` | indoor | `water_request` | Requested Water Outlet Temp 4202 | temp | °C | *candidate* – equal to `0x4247` in every sample (30 °C heating, 55 °C DHW), stays at 55 °C after DHW. |
+| `0x0411`–`0x0414` | indoor | `cooling_upper_limit` … `heating_lower_limit` | temperature limits | raw, high word ×0.1 | °C | 30 / 5 / 55 / 15 °C on the TRIO. The `raw_041x` keys stay. |
+| `0x82B6` | outdoor | `freq_request_82b6` | Compressor Frequency Request 82B6 | raw | Hz | *candidate* – follows `0x8236` (R² 0.994), can read 60 with a 58 Hz limit. |
+| `0x82DB` | outdoor | `phase_current_82db` | 82DB Phase Current RAW | raw | | *unknown* – `VAR_OUT_PHASE_CURRENT`, but held 11 for 11 min while the mains current fell 11.4 → 7.5 A. |
+| `0x4028` | indoor | `thermo_demand` (binary) | Thermo Demand (4028) | | | `ENUM_IN_STATE_THERMO`; the same transitions as `0x440E` bit 0 on the TRIO. |
+
+- **Package `f1f2_fsv_passive`:** the TRIO broadcasts FSV 1011–1052, 2091, 2092, 3011 and 3061 by itself, so they work
+  listen-only (`poll: false`). Load it instead of `f1f2_fsv`, not together.
+- **Electrical values** (against a meter on the outdoor unit): `0x8217` is compressor current 1 (`VAR_out_sensor_ct1`,
+  /10) – the mains current was about **2×** that. `0x8411` = `0x8413` are delayed by ~50 s (one-minute sum), so the power
+  goes on after the compressor stops. `0x8414` was within ~2 % of the meter. Standby (~3 W) shows as 0.
+- **Hydraulics and DHW are Immergas's:** `0x4065` / `0x4066` / `0x4067` / `0x4089` / `0x40C4` / `0x4097` (FSV 3011) do not
+  change in DHW or heating; only `0x4247` / `0x4202` go up to the DHW target. `0x42E8` / `0x42E9` / `0x4426` / `0x4427` /
+  `0x803B` are not broadcast (the A26 shows the flow from the Immergas side). `0x4203` follows the water, as on a Magis.
+- **Candidates:** `0x8248` (*Start sequence*) runs 6 → 3 → 0 → 1 → 2 → 6 in ~4.5 min at every start and matches the A26
+  *System State*. Changing with the operation but not decoded: `0x402A` (≈ thermo demand, 1 min later), `0x4059`,
+  `0x22FD`, `0x8032`, `0x8033`, `0x805E`, `0x82DD`.
+
 ## Not present on a Magis Combo
 
-Always 65535 or never sent on this install (kept out of the default config): pressures `0x8206/0x8208`, suction `0x821A`, saturation temps `0x829F/0x82A0`, EVI / double tube / DSH `0x821C/0x821E/0x8220/0x827A`, compressor 2 `0x8276`, ODU water sensors `0x82DE-0x82E0` (65036), `0x4206`, `0x423E`, FR control `0x42F1`.
+Always 65535 or never sent on this install (kept out of the default config): pressures `0x8206/0x8208`, suction `0x821A`, saturation temps `0x829F/0x82A0`, EVI / double tube / DSH `0x821C/0x821E/0x8220/0x827A`, compressor 2 `0x8276`, ODU water sensors `0x82DE-0x82E0` (65036; a TRIO HYDRO sends them, see above), `0x4206`, `0x423E`, FR control `0x42F1`.
 `0x42D4`, `0x42D6`, `0x42E9`, `0x4426`, `0x4427` are in the catalog but not broadcast on a Magis Combo, and a READ returns "not available" (65535 / 0xFFFFFFFF) - the MIM board has no flow meter or heat metering (the Immergas board handles the pump and flow). They may work on other installs. On a Magis use the flow from the T-/T+ (BMS) bus (D14).

@@ -34,7 +34,7 @@ substitutions:
   f1f2_uart_rx_pin: GPIO8
   f1f2_uart_tx_pin: GPIO7
   f1f2_transmit: "false"        # listen only; "true" later for the FSV values (polls the indoor board)
-  # f1f2_indoor_address: "20.00.01"   # check the addresses in the F1 / F2 log first (README "Finding the addresses")
+  f1f2_indoor_address: "20.00.00"   # TRIO HYDRO (checked on a HYBRID 8); the default 20.00.01 is the MAGIS MIM
   # OpenTherm: Master shield on port A (boiler), Slave shield on port C (TRIO indoor unit)
   ot_boiler_in_pin: GPIO39      # white -> D2
   ot_boiler_out_pin: GPIO38     # yellow -> D1
@@ -104,6 +104,8 @@ packages:
       - packages/f1f2_outdoor.yaml
       - packages/f1f2_info.yaml
       - packages/f1f2_computed.yaml
+      - packages/f1f2_trio.yaml         # TRIO values: outdoor water sensors, thermo demand, real mode, limits
+      - packages/f1f2_fsv_passive.yaml  # FSV the TRIO broadcasts itself (no READ requests)
       - packages/f1f2_diagnostics.yaml  # undecoded PDUs + bus sniffer
       # OpenTherm gateway (indoor unit -> hub -> boiler)
       - packages/ot_core.yaml

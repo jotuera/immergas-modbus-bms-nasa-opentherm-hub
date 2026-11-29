@@ -9,6 +9,7 @@ substitutions:
   n_f1f2_night_limit_pct: "Limite de capacité nocturne"
   n_f1f2_discovery: "Discovery (journal des changements avec contexte)"
   n_f1f2_flow_delta: "Écart départ-retour"
+  n_f1f2_flow_delta_odu: "Delta T départ-retour (capteurs unité extérieure)"
   n_f1f2_daily_energy: "Énergie consommée aujourd'hui"
   n_f1f2_cop_instant: "COP instantané"
   n_f1f2_cop_total: "COP total"

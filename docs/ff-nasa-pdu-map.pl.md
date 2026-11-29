@@ -228,7 +228,41 @@ Nigdy nie są rozgłaszane - komponent odczytuje je przy starcie (+30 s) i co `p
 | 5093 | `0x42DE` | Smart Grid - przesunięcie CWU | raw |  |  |
 | 5094 | `0x411D` | Smart Grid - tryb CWU | enum |  | 0 Limit pompy ciepła (FSV 3021), 1 Grzałka dodatkowa do 70 C |
 
+## TRIO HYDRO (HYBRID 8)
+
+Pierwszy raz sprawdzone tylko nasłuchem na **TRIO HYDRO HYBRID 8** (firmware jednostki wewnętrznej 8.11, jednostka
+zewnętrzna HYBRID 8) w [issue #8](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/8): 11 772
+ramki porównane z panelem A26, zewnętrznym licznikiem jednostki zewnętrznej i plikiem `NASA.ptc` Samsunga. Od 1.12.0:
+
+- **Adresy:** jednostka wewnętrzna `20.00.00` (nie `20.00.01` jak w Magisie), zewnętrzna `10.00.00`. Przykłady TRIO to ustawiają.
+- **Pakiet `f1f2_trio`** – wartości, które TRIO rozgłasza:
+
+| PDU | src | key | nazwa (EN) | dec | jedn. | uwagi |
+|---|---|---|---|---|---|---|
+| `0x82DF` | outdoor | `odu_water_in` | Outdoor Unit Water In TW1 (82DF) | temp | °C | Do 0,05 K od `0x4236`, co ~11 s (wewnętrzna co ~40 s). W Magisie 65036. |
+| `0x82E0` | outdoor | `odu_water_out` | Outdoor Unit Water Out TW2 (82E0) | temp | °C | Do 0,05 K od `0x4238`. *Różnica temperatur zasilania i powrotu (czujniki jedn. zewn.)* = 82E0 − 82DF. |
+| `0x82DE` | outdoor | `odu_eva_in` | Outdoor Unit EVA In (82DE) | temp | °C | Do 0,07 K od `0x4205`. |
+| `0x4002` | indoor | `operation_mode_real` | Indoor Actual Operation Mode | raw | | Tryb, który naprawdę działa (`0x4001` = żądany); czujnik tekstowy `operation_mode_real_text`. |
+| `0x4248` | indoor | `water_law_target` | Water Law Target | temp | °C | W TRIO 0: sterownik Immergasa sam wysyła cel wody (`0x406F` = 1). |
+| `0x4202` | indoor | `water_request` | Requested Water Outlet Temp 4202 | temp | °C | *kandydat* – w każdej próbce równy `0x4247` (30 °C grzanie, 55 °C CWU), po CWU zostaje na 55 °C. |
+| `0x0411`–`0x0414` | indoor | `cooling_upper_limit` … `heating_lower_limit` | limity temperatur | raw, starsze słowo ×0,1 | °C | W TRIO 30 / 5 / 55 / 15 °C. Klucze `raw_041x` zostają. |
+| `0x82B6` | outdoor | `freq_request_82b6` | Compressor Frequency Request 82B6 | raw | Hz | *kandydat* – idzie za `0x8236` (R² 0,994), potrafi pokazać 60 przy limicie 58 Hz. |
+| `0x82DB` | outdoor | `phase_current_82db` | 82DB Phase Current RAW | raw | | *nieznany* – `VAR_OUT_PHASE_CURRENT`, ale trzymał 11 przez 11 min, gdy prąd z sieci spadał 11,4 → 7,5 A. |
+| `0x4028` | indoor | `thermo_demand` (binarny) | Thermo Demand (4028) | | | `ENUM_IN_STATE_THERMO`; w TRIO te same przejścia co bit 0 `0x440E`. |
+
+- **Pakiet `f1f2_fsv_passive`:** TRIO sam rozgłasza FSV 1011–1052, 2091, 2092, 3011 i 3061, więc działają przy samym
+  nasłuchu (`poll: false`). Ładuj go zamiast `f1f2_fsv`, nie razem.
+- **Wartości elektryczne** (względem licznika na jednostce zewnętrznej): `0x8217` to prąd sprężarki 1 (`VAR_out_sensor_ct1`,
+  /10) – prąd z sieci był ok. **2×** większy. `0x8411` = `0x8413` są opóźnione o ~50 s (suma minutowa), więc moc trwa
+  jeszcze po zatrzymaniu sprężarki. `0x8414` mieścił się w ~2 % od licznika. Czuwanie (~3 W) widać jako 0.
+- **Hydraulika i CWU należą do Immergasa:** `0x4065` / `0x4066` / `0x4067` / `0x4089` / `0x40C4` / `0x4097` (FSV 3011) nie
+  zmieniają się ani przy CWU, ani przy grzaniu; tylko `0x4247` / `0x4202` rosną do celu CWU. `0x42E8` / `0x42E9` / `0x4426` /
+  `0x4427` / `0x803B` nie są rozgłaszane (A26 pokazuje przepływ ze strony Immergasa). `0x4203` idzie za wodą, jak w Magisie.
+- **Kandydaci:** `0x8248` (*Sekwencja startu*) przy każdym starcie przechodzi 6 → 3 → 0 → 1 → 2 → 6 w ~4,5 min i zgadza
+  się z *System State* na A26. Zmieniają się z pracą, ale nie są zdekodowane: `0x402A` (≈ zapotrzebowanie Thermo, minutę
+  później), `0x4059`, `0x22FD`, `0x8032`, `0x8033`, `0x805E`, `0x82DD`.
+
 ## Nieobecne w Magisie Combo
 
-Na tej instalacji zawsze 65535 albo nigdy niewysyłane (dlatego poza domyślną konfiguracją): ciśnienia `0x8206/0x8208`, ssanie `0x821A`, temperatury nasycenia `0x829F/0x82A0`, EVI / podwójna rura / DSH `0x821C/0x821E/0x8220/0x827A`, sprężarka 2 `0x8276`, czujniki wody ODU `0x82DE-0x82E0` (65036), `0x4206`, `0x423E`, FR control `0x42F1`.
+Na tej instalacji zawsze 65535 albo nigdy niewysyłane (dlatego poza domyślną konfiguracją): ciśnienia `0x8206/0x8208`, ssanie `0x821A`, temperatury nasycenia `0x829F/0x82A0`, EVI / podwójna rura / DSH `0x821C/0x821E/0x8220/0x827A`, sprężarka 2 `0x8276`, czujniki wody ODU `0x82DE-0x82E0` (65036; TRIO HYDRO je wysyła, patrz wyżej), `0x4206`, `0x423E`, FR control `0x42F1`.
 `0x42D4`, `0x42D6`, `0x42E9`, `0x4426`, `0x4427` są w katalogu, ale Magis Combo ich nie rozgłasza, a READ zwraca "niedostępne" (65535 / 0xFFFFFFFF) - płytka MIM nie ma przepływomierza ani pomiaru ciepła (pompą i przepływem zajmuje się płytka Immergasa). Na innych instalacjach mogą działać. Na Magisie bierz przepływ z magistrali T-/T+ (BMS) (D14).

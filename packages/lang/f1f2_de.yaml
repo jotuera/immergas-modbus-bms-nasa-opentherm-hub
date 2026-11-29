@@ -9,6 +9,7 @@ substitutions:
   n_f1f2_night_limit_pct: "Nächtliche Leistungsbegrenzung"
   n_f1f2_discovery: "Discovery (Änderungsprotokoll mit Kontext)"
   n_f1f2_flow_delta: "Vorlauf-Rücklauf-Differenz"
+  n_f1f2_flow_delta_odu: "Vorlauf-Rücklauf-Differenz (Sensoren Außeneinheit)"
   n_f1f2_daily_energy: "Energieverbrauch heute"
   n_f1f2_cop_instant: "COP momentan"
   n_f1f2_cop_total: "COP gesamt"

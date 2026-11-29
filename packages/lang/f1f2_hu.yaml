@@ -9,6 +9,7 @@ substitutions:
   n_f1f2_night_limit_pct: "Éjszakai teljesítménykorlát"
   n_f1f2_discovery: "Discovery (változásnapló kontextussal)"
   n_f1f2_flow_delta: "Előremenő-visszatérő különbség"
+  n_f1f2_flow_delta_odu: "Előremenő-visszatérő különbség (kültéri egység érzékelői)"
   n_f1f2_daily_energy: "Felvett energia ma"
   n_f1f2_cop_instant: "COP pillanatnyi"
   n_f1f2_cop_total: "COP összesen"

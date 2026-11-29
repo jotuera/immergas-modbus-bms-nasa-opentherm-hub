@@ -1,4 +1,5 @@
-# FSV installer settings (Samsung EHS indoor unit). Never broadcast - read with READ requests (poll).
+# FSV installer settings (Samsung EHS indoor unit). Read with READ requests (poll). Not broadcast on a MAGIS PRO /
+# COMBO V2; a TRIO HYDRO broadcasts 1011-1052, 2091, 2092, 3011 and 3061 by itself (package f1f2_fsv_passive, poll: false).
 # code: {pdu, dec, mul, unit}. Scaling checked against real responses of an Audax Pro 9 V2 / MIM-B19N.
 # dec enum = option number (see PDU_MAP.md for the meaning of each option).
 fsv:

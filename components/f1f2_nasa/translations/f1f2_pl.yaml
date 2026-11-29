@@ -27,6 +27,18 @@ sensors:
   operation_mode: Tryb pracy jednostki wewnętrznej (4=grzanie)
   control_reference: Regulacja wg (1=temperatura wody)
   status_bits_440e: Bity statusu jednostki wewnętrznej (440E)
+  odu_water_in: Jednostka zewn. – woda wejście TW1 (82DF)
+  odu_water_out: Jednostka zewn. – woda wyjście TW2 (82E0)
+  odu_eva_in: Jednostka zewn. – EVA In (82DE)
+  operation_mode_real: Rzeczywisty tryb pracy jednostki wewnętrznej (4=grzanie)
+  water_law_target: Cel z krzywej (Water Law)
+  water_request: Żądana temperatura wody na wyjściu 4202 (kandydat)
+  freq_request_82b6: Żądanie częstotliwości sprężarki 82B6 (kandydat)
+  phase_current_82db: NASA PDU zewn. 82DB prąd fazy RAW
+  cooling_upper_limit: Górny limit temperatury chłodzenia
+  cooling_lower_limit: Dolny limit temperatury chłodzenia
+  heating_upper_limit: Górny limit temperatury grzania
+  heating_lower_limit: Dolny limit temperatury grzania
   raw_0402: NASA PDU wewn. 0402 LONG RAW
   raw_0411: NASA PDU wewn. 0411 LONG RAW
   raw_0412: NASA PDU wewn. 0412 LONG RAW
@@ -100,6 +112,7 @@ binary_sensors:
   night_limit: Limit nocny sprężarki (U11)
   odu_run_command: Rozkaz pracy jednostki zewnętrznej
   indoor_demand: Żądanie pracy jednostki wewnętrznej
+  thermo_demand: Zapotrzebowanie Thermo (4028)
   night_mode: Funkcja nocna U11 (aktywna)
 
 text_sensors:
@@ -110,6 +123,7 @@ text_sensors:
   system_error: Błąd systemu
   dhw_mode: Tryb CWU
   operation_mode_text: Tryb pracy jednostki wewnętrznej
+  operation_mode_real_text: Rzeczywisty tryb pracy jednostki wewnętrznej
   three_way_valve_text: Położenie zaworu 3-drogowego
   firmware_outdoor: Firmware jednostki zewnętrznej
   firmware_outdoor_eeprom: EEPROM jednostki zewnętrznej

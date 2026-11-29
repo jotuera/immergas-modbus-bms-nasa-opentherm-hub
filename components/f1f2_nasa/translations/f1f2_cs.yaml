@@ -27,6 +27,18 @@ sensors:
   operation_mode: Provozní režim vnitřní jednotky (4=topení)
   control_reference: Regulace podle (1=teplota vody)
   status_bits_440e: Stavové bity vnitřní jednotky (440E)
+  odu_water_in: Venkovní jednotka voda vstup TW1 (82DF)
+  odu_water_out: Venkovní jednotka voda výstup TW2 (82E0)
+  odu_eva_in: Venkovní jednotka EVA vstup (82DE)
+  operation_mode_real: Skutečný provozní režim vnitřní jednotky (4=topení)
+  water_law_target: Cíl ekvitermní křivky (Water Law)
+  water_request: Požadovaná výstupní teplota vody 4202 (kandidát)
+  freq_request_82b6: Požadavek frekvence kompresoru 82B6 (kandidát)
+  phase_current_82db: NASA PDU venk. 82DB fázový proud RAW
+  cooling_upper_limit: Horní limit teploty chlazení
+  cooling_lower_limit: Dolní limit teploty chlazení
+  heating_upper_limit: Horní limit teploty topení
+  heating_lower_limit: Dolní limit teploty topení
   raw_0402: NASA PDU vnitřní 0402 LONG RAW
   raw_0411: NASA PDU vnitřní 0411 LONG RAW
   raw_0412: NASA PDU vnitřní 0412 LONG RAW
@@ -101,6 +113,7 @@ binary_sensors:
   night_limit: Noční limit kompresoru (U11)
   odu_run_command: Povel k chodu venkovní jednotky
   indoor_demand: Požadavek vnitřní jednotky
+  thermo_demand: Požadavek Thermo (4028)
   night_mode: Noční funkce U11 (aktivní)
 
 text_sensors:
@@ -111,6 +124,7 @@ text_sensors:
   system_error: Chyba systému
   dhw_mode: Režim TUV
   operation_mode_text: Provozní režim vnitřní jednotky
+  operation_mode_real_text: Skutečný provozní režim vnitřní jednotky
   three_way_valve_text: Poloha 3cestného ventilu
   firmware_outdoor: Firmware venkovní jednotky
   firmware_outdoor_eeprom: EEPROM venkovní jednotky

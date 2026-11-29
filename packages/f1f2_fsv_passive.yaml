@@ -1,0 +1,23 @@
+# Immergas TRIO HYDRO F1/F2 (Samsung NASA) - package "f1f2_fsv_passive"
+# The FSV settings a TRIO HYDRO indoor unit broadcasts by itself (NOTIFY frames): read without any READ request
+# (poll: false), so they work with f1f2_transmit: "false". A MAGIS PRO / COMBO V2 does not broadcast them - there
+# use f1f2_fsv (READ requests). Load ONE of f1f2_fsv / f1f2_fsv_passive: they create the same entity names.
+# Part of jotuera/immergas-modbus-bms-nasa-opentherm-hub (PolyForm Noncommercial 1.0.0). Loaded by the main YAML through `packages:`.
+# File, id and substitution names start with f1f2_ so this repo can be combined with the D+/D- and T-/T+
+# repos on one device.
+
+sensor:
+  - {platform: f1f2_nasa, fsv: 1011, poll: false, id: f1f2_fsv_1011}
+  - {platform: f1f2_nasa, fsv: 1012, poll: false, id: f1f2_fsv_1012}
+  - {platform: f1f2_nasa, fsv: 1021, poll: false, id: f1f2_fsv_1021}
+  - {platform: f1f2_nasa, fsv: 1022, poll: false, id: f1f2_fsv_1022}
+  - {platform: f1f2_nasa, fsv: 1031, poll: false, id: f1f2_fsv_1031}
+  - {platform: f1f2_nasa, fsv: 1032, poll: false, id: f1f2_fsv_1032}
+  - {platform: f1f2_nasa, fsv: 1041, poll: false, id: f1f2_fsv_1041}
+  - {platform: f1f2_nasa, fsv: 1042, poll: false, id: f1f2_fsv_1042}
+  - {platform: f1f2_nasa, fsv: 1051, poll: false, id: f1f2_fsv_1051}
+  - {platform: f1f2_nasa, fsv: 1052, poll: false, id: f1f2_fsv_1052}
+  - {platform: f1f2_nasa, fsv: 2091, poll: false, id: f1f2_fsv_2091}
+  - {platform: f1f2_nasa, fsv: 2092, poll: false, id: f1f2_fsv_2092}
+  - {platform: f1f2_nasa, fsv: 3011, poll: false, id: f1f2_fsv_3011}
+  - {platform: f1f2_nasa, fsv: 3061, poll: false, id: f1f2_fsv_3061}

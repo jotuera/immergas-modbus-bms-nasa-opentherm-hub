@@ -9,6 +9,7 @@ substitutions:
   n_f1f2_night_limit_pct: "Nachtelijke capaciteitslimiet"
   n_f1f2_discovery: "Discovery (wijzigingslog met context)"
   n_f1f2_flow_delta: "Verschil aanvoer-retour"
+  n_f1f2_flow_delta_odu: "Aanvoer-retourverschil (sensoren buitenunit)"
   n_f1f2_daily_energy: "Verbruikte energie vandaag"
   n_f1f2_cop_instant: "COP momentaan"
   n_f1f2_cop_total: "COP totaal"
