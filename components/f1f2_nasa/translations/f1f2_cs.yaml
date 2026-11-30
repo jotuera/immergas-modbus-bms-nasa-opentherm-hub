@@ -75,6 +75,7 @@ sensors:
   linked_indoor_units: Počet propojených vnitřních jednotek
   raw_041b: NASA PDU venkovní 041B LONG RAW
   raw_8201: NASA PDU venkovní 8201 RAW
+  raw_22f7: NASA PDU vnitřní 22F7 RAW
   raw_8239: NASA PDU venkovní 8239 RAW
   raw_823f: NASA PDU venkovní 823F RAW
   raw_8243: NASA PDU venkovní 8243 RAW
@@ -114,6 +115,7 @@ binary_sensors:
   odu_run_command: Povel k chodu venkovní jednotky
   indoor_demand: Požadavek vnitřní jednotky
   thermo_demand: Požadavek Thermo (4028)
+  silent_mode: Tichý režim (4046)
   night_mode: Noční funkce U11 (aktivní)
 
 text_sensors:

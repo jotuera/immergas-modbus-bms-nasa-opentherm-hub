@@ -75,6 +75,7 @@ sensors:
   linked_indoor_units: Unità interne collegate
   raw_041b: NASA PDU esterna 041B LONG RAW
   raw_8201: NASA PDU esterna 8201 RAW
+  raw_22f7: NASA PDU interna 22F7 RAW
   raw_8239: NASA PDU esterna 8239 RAW
   raw_823f: NASA PDU esterna 823F RAW
   raw_8243: NASA PDU esterna 8243 RAW
@@ -114,6 +115,7 @@ binary_sensors:
   odu_run_command: Comando di marcia unità esterna
   indoor_demand: Richiesta unità interna
   thermo_demand: Richiesta Thermo (4028)
+  silent_mode: Modalità silenziosa (4046)
   night_mode: Funzione notturna (U11) attiva
 
 text_sensors:

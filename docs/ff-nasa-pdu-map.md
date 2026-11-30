@@ -246,9 +246,11 @@ A26 panel, an external meter on the outdoor unit and Samsung's `NASA.ptc`. Since
 | `0x4248` | indoor | `water_law_target` | Water Law Target | temp | °C | 0 on the TRIO: the Immergas controller sends the water target itself (`0x406F` = 1). |
 | `0x4202` | indoor | `water_request` | Requested Water Outlet Temp 4202 | temp | °C | *candidate* – equal to `0x4247` in every sample (30 °C heating, 55 °C DHW), stays at 55 °C after DHW. |
 | `0x0411`–`0x0414` | indoor | `cooling_upper_limit` … `heating_lower_limit` | temperature limits | raw, high word ×0.1 | °C | 30 / 5 / 55 / 15 °C on the TRIO. The `raw_041x` keys stay. |
-| `0x82B6` | outdoor | `freq_request_82b6` | Compressor Frequency Request 82B6 | raw | Hz | *candidate* – follows `0x8236` (R² 0.994), can read 60 with a 58 Hz limit. |
-| `0x82DB` | outdoor | `phase_current_82db` | 82DB Phase Current RAW | raw | | *unknown* – `VAR_OUT_PHASE_CURRENT`, but held 11 for 11 min while the mains current fell 11.4 → 7.5 A. |
-| `0x4028` | indoor | `thermo_demand` (binary) | Thermo Demand (4028) | | | `ENUM_IN_STATE_THERMO`; the same transitions as `0x440E` bit 0 on the TRIO. |
+| `0x82B6` | outdoor | `freq_request_82b6` | Compressor Frequency Request 82B6 | raw | Hz | *candidate* – follows `0x8236` (R² 0.994), can read 60 with a 58 Hz limit. On a rise it moves with `0x8236`; on a fall it waits until the real frequency `0x8238` has reached the new order (33–54 s). |
+| `0x82DB` | outdoor | `phase_current_82db` | 82DB Phase Current RAW | raw | | *unknown* – `VAR_OUT_PHASE_CURRENT`, but held 11 for 11 min while the mains current fell 11.4 → 7.5 A. (DHW); under power reduction it fell 7 → 4 with the compressor 58 → 16 Hz, so not a peak value. |
+| `0x22F7` | indoor | `raw_22f7` | Indoor PDU 22F7 RAW | raw | | *unknown* (1.13.0) – 0 in every capture except Silent Mode: 0 → 1 → 3 → 2 → 1 → 0, steps ~160 s apart. The outdoor `0x22F7` stays 10. |
+| `0x4028` | indoor | `thermo_demand` (binary) | Thermo Demand (4028) | | | `ENUM_IN_STATE_THERMO` = `0x440E` bit 1. Bit 0 follows zone power `0x4000` and comes ~20 s earlier at a start (`0x0401` → `0x0403`), so *Indoor Unit Demand* and *Thermo Demand* are not the same. Bit 10 is always set. |
+| `0x4046` | indoor | `silent_mode` (binary) | Silent Mode (4046) | | | `ENUM_IN_SILENCE` (1.13.0), 0 / 1, every ~2 s while on. |
 
 - **Package `f1f2_fsv_passive`:** the TRIO broadcasts FSV 1011–1052, 2091, 2092, 3011 and 3061 by itself, so they work
   listen-only (`poll: false`). Load it instead of `f1f2_fsv`, not together.
@@ -258,6 +260,27 @@ A26 panel, an external meter on the outdoor unit and Samsung's `NASA.ptc`. Since
 - **Hydraulics and DHW are Immergas's:** `0x4065` / `0x4066` / `0x4067` / `0x4089` / `0x40C4` / `0x4097` (FSV 3011) do not
   change in DHW or heating; only `0x4247` / `0x4202` go up to the DHW target. `0x42E8` / `0x42E9` / `0x4426` / `0x4427` /
   `0x803B` are not broadcast (the A26 shows the flow from the Immergas side). `0x4203` follows the water, as on a Magis.
+- **Silent Mode and heat pump power reduction are two functions** (A26 menu, tested in one session each):
+
+| PDU | Normal | Silent Mode | Power reduction |
+|---|---|---|---|
+| `0x4046` (*Silent Mode*) | 0 | 1 | 0 |
+| `0x428D` (*Night function (U11) active* / *Night capacity limit*) | 0 | 0 | `0x0100` + % |
+| `0x80B1` (*Compressor night limit (U11)*) | 0 | 0 | 1 |
+| `0x8239` (*Compressor Frequency Limit*) | 58 Hz | 36 Hz | floor(58 × % / 100) |
+
+  - Silent Mode also drops the fan target 580 → 340 rpm; the electrical power went 1.68 → 0.90 kW.
+  - Power reduction: the A26 percentage reaches F1 / F2 with **at least 30 %** and in **10 % steps** (A26 10 % → 30 %,
+    65 % → 60 %); 50 / 80 / 100 % arrive unchanged. The limit is relative to the normal frequency limit: 30 % → 17 Hz
+    (the compressor ran 16 Hz, ~0.29 kW), 50 % → 29 Hz, 80 % → 46 Hz. The same `0x011E` = 30 % is what the MAGIS
+    night function U11 sends.
+  - `0x80B1` means *limitation enabled*: it is 1 also at 100 %, where nothing is reduced.
+  - `0x428D` is broadcast every ~160 s, so a change on the A26 shows on F1 / F2 up to ~3 min later; the outdoor unit
+    applies it within 1–10 s. The water target (`0x4247`), capacity request (`0x4211` / `0x4212`) and thermo demand stay
+    unchanged during the reduction.
+  - The entity names come from the MAGIS night function U11 and stay (renaming would change the entity ids): on a
+    TRIO *Night function (U11) active* = *heat pump power reduction*, *Night capacity limit* = its percentage,
+    *Compressor night limit (U11)* = *power reduction enabled*.
 - **Candidates:** `0x8248` (*Start sequence*) runs 6 → 3 → 0 → 1 → 2 → 6 in ~4.5 min at every start and matches the A26
   *System State*. Changing with the operation but not decoded: `0x402A` (≈ thermo demand, 1 min later), `0x4059`,
   `0x22FD`, `0x8032`, `0x8033`, `0x805E`, `0x82DD`.

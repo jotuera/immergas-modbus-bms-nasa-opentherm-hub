@@ -246,9 +246,11 @@ ramki porównane z panelem A26, zewnętrznym licznikiem jednostki zewnętrznej i
 | `0x4248` | indoor | `water_law_target` | Water Law Target | temp | °C | W TRIO 0: sterownik Immergasa sam wysyła cel wody (`0x406F` = 1). |
 | `0x4202` | indoor | `water_request` | Requested Water Outlet Temp 4202 | temp | °C | *kandydat* – w każdej próbce równy `0x4247` (30 °C grzanie, 55 °C CWU), po CWU zostaje na 55 °C. |
 | `0x0411`–`0x0414` | indoor | `cooling_upper_limit` … `heating_lower_limit` | limity temperatur | raw, starsze słowo ×0,1 | °C | W TRIO 30 / 5 / 55 / 15 °C. Klucze `raw_041x` zostają. |
-| `0x82B6` | outdoor | `freq_request_82b6` | Compressor Frequency Request 82B6 | raw | Hz | *kandydat* – idzie za `0x8236` (R² 0,994), potrafi pokazać 60 przy limicie 58 Hz. |
-| `0x82DB` | outdoor | `phase_current_82db` | 82DB Phase Current RAW | raw | | *nieznany* – `VAR_OUT_PHASE_CURRENT`, ale trzymał 11 przez 11 min, gdy prąd z sieci spadał 11,4 → 7,5 A. |
-| `0x4028` | indoor | `thermo_demand` (binarny) | Thermo Demand (4028) | | | `ENUM_IN_STATE_THERMO`; w TRIO te same przejścia co bit 0 `0x440E`. |
+| `0x82B6` | outdoor | `freq_request_82b6` | Compressor Frequency Request 82B6 | raw | Hz | *kandydat* – idzie za `0x8236` (R² 0,994), potrafi pokazać 60 przy limicie 58 Hz. Przy wzroście idzie razem z `0x8236`; przy spadku czeka, aż rzeczywista częstotliwość `0x8238` dojdzie do nowego zadania (33–54 s). |
+| `0x82DB` | outdoor | `phase_current_82db` | 82DB Phase Current RAW | raw | | *nieznany* – `VAR_OUT_PHASE_CURRENT`, ale trzymał 11 przez 11 min, gdy prąd z sieci spadał 11,4 → 7,5 A. (CWU); przy ograniczeniu mocy spadł 7 → 4 razem ze sprężarką 58 → 16 Hz, więc to nie wartość szczytowa. |
+| `0x22F7` | indoor | `raw_22f7` | Indoor PDU 22F7 RAW | raw | | *nieznany* (1.13.0) – 0 we wszystkich nagraniach poza trybem cichym: 0 → 1 → 3 → 2 → 1 → 0, kroki co ~160 s. `0x22F7` jednostki zewnętrznej stoi na 10. |
+| `0x4028` | indoor | `thermo_demand` (binarny) | Thermo Demand (4028) | | | `ENUM_IN_STATE_THERMO` = bit 1 `0x440E`. Bit 0 idzie za zasilaniem strefy `0x4000` i przy starcie pojawia się ~20 s wcześniej (`0x0401` → `0x0403`), więc *Żądanie pracy jednostki wewnętrznej* i *Zapotrzebowanie Thermo* to nie to samo. Bit 10 jest zawsze ustawiony. |
+| `0x4046` | indoor | `silent_mode` (binarny) | Silent Mode (4046) | | | `ENUM_IN_SILENCE` (1.13.0), 0 / 1, co ~2 s, gdy włączony. |
 
 - **Pakiet `f1f2_fsv_passive`:** TRIO sam rozgłasza FSV 1011–1052, 2091, 2092, 3011 i 3061, więc działają przy samym
   nasłuchu (`poll: false`). Ładuj go zamiast `f1f2_fsv`, nie razem.
@@ -258,6 +260,27 @@ ramki porównane z panelem A26, zewnętrznym licznikiem jednostki zewnętrznej i
 - **Hydraulika i CWU należą do Immergasa:** `0x4065` / `0x4066` / `0x4067` / `0x4089` / `0x40C4` / `0x4097` (FSV 3011) nie
   zmieniają się ani przy CWU, ani przy grzaniu; tylko `0x4247` / `0x4202` rosną do celu CWU. `0x42E8` / `0x42E9` / `0x4426` /
   `0x4427` / `0x803B` nie są rozgłaszane (A26 pokazuje przepływ ze strony Immergasa). `0x4203` idzie za wodą, jak w Magisie.
+- **Tryb cichy i ograniczenie mocy pompy to dwie funkcje** (menu A26, każda sprawdzona w osobnej sesji):
+
+| PDU | Normalnie | Tryb cichy | Ograniczenie mocy |
+|---|---|---|---|
+| `0x4046` (*Tryb cichy*) | 0 | 1 | 0 |
+| `0x428D` (*Funkcja nocna U11 (aktywna)* / *Nocny limit wydajności*) | 0 | 0 | `0x0100` + % |
+| `0x80B1` (*Limit nocny sprężarki (U11)*) | 0 | 0 | 1 |
+| `0x8239` (*Limit częstotliwości sprężarki*) | 58 Hz | 36 Hz | floor(58 × % / 100) |
+
+  - Tryb cichy obniża też zadane obroty wentylatora 580 → 340 obr/min; moc elektryczna spadła 1,68 → 0,90 kW.
+  - Ograniczenie mocy: procent z A26 trafia na F1 / F2 jako **co najmniej 30 %** i w **krokach co 10 %** (A26 10 % →
+    30 %, 65 % → 60 %); 50 / 80 / 100 % przechodzą bez zmian. Limit jest względny wobec normalnego limitu
+    częstotliwości: 30 % → 17 Hz (sprężarka szła 16 Hz, ~0,29 kW), 50 % → 29 Hz, 80 % → 46 Hz. Ten sam `0x011E` =
+    30 % wysyła funkcja nocna U11 w MAGIS.
+  - `0x80B1` znaczy *ograniczenie włączone*: jest 1 także przy 100 %, gdy nic nie jest ograniczane.
+  - `0x428D` jest rozgłaszany co ~160 s, więc zmiana na A26 pojawia się na F1 / F2 do ~3 min później; jednostka
+    zewnętrzna stosuje ją w 1–10 s. Cel wody (`0x4247`), zapotrzebowanie mocy (`0x4211` / `0x4212`) i Thermo się w tym
+    czasie nie zmieniają.
+  - Nazwy encji pochodzą z funkcji nocnej U11 w MAGIS i zostają (zmiana nazwy zmieniłaby id encji): w TRIO
+    *Funkcja nocna U11 (aktywna)* = *ograniczenie mocy pompy*, *Nocny limit wydajności* = jego procent,
+    *Limit nocny sprężarki (U11)* = *ograniczenie mocy włączone*.
 - **Kandydaci:** `0x8248` (*Sekwencja startu*) przy każdym starcie przechodzi 6 → 3 → 0 → 1 → 2 → 6 w ~4,5 min i zgadza
   się z *System State* na A26. Zmieniają się z pracą, ale nie są zdekodowane: `0x402A` (≈ zapotrzebowanie Thermo, minutę
   później), `0x4059`, `0x22FD`, `0x8032`, `0x8033`, `0x805E`, `0x82DD`.

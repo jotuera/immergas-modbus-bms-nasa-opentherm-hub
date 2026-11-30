@@ -1,7 +1,7 @@
 # Immergas TRIO HYDRO F1/F2 (Samsung NASA) - package "f1f2_trio"
 # Values a TRIO HYDRO broadcasts on F1 / F2 that a MAGIS PRO / COMBO V2 does not (first checked on a TRIO HYDRO
 # HYBRID 8, issue #8): the water side of the outdoor unit (every ~11 s instead of ~40 s), the thermo demand, the real
-# operation mode, the water law target, the indoor unit's temperature limits and two candidates. Needs f1f2_core;
+# operation mode, the water law target, the indoor unit's temperature limits, Silent Mode (1.13.0) and candidates. Needs f1f2_core;
 # listen only is enough. On a MAGIS the outdoor water sensors stay unknown (65036).
 # Part of jotuera/immergas-modbus-bms-nasa-opentherm-hub (PolyForm Noncommercial 1.0.0). Loaded by the main YAML through `packages:`.
 # File, id and substitution names start with f1f2_ so this repo can be combined with the D+/D- and T-/T+
@@ -16,6 +16,7 @@ sensor:
   - {platform: f1f2_nasa, key: water_request, id: f1f2_water_request}
   - {platform: f1f2_nasa, key: freq_request_82b6, id: f1f2_freq_request_82b6}
   - {platform: f1f2_nasa, key: phase_current_82db, id: f1f2_phase_current_82db}
+  - {platform: f1f2_nasa, key: raw_22f7, id: f1f2_raw_22f7}
   - {platform: f1f2_nasa, key: cooling_upper_limit, id: f1f2_cooling_upper_limit}
   - {platform: f1f2_nasa, key: cooling_lower_limit, id: f1f2_cooling_lower_limit}
   - {platform: f1f2_nasa, key: heating_upper_limit, id: f1f2_heating_upper_limit}
@@ -34,6 +35,7 @@ sensor:
 
 binary_sensor:
   - {platform: f1f2_nasa, key: thermo_demand, id: f1f2_thermo_demand}
+  - {platform: f1f2_nasa, key: silent_mode, id: f1f2_silent_mode}
 
 text_sensor:
   - {platform: f1f2_nasa, key: operation_mode_real_text, id: f1f2_operation_mode_real_text}

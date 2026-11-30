@@ -64,6 +64,7 @@ PortABC.
 | Wersja | Plik konfiguracji |
 |---|---|
 | **Pierwszy test** – tylko F1/F2, tylko nasłuch, bez PortABC (ELECTRIC i HYBRID) | [`examples/immergas-trio-hydro-f1f2-listen.yaml`](../examples/immergas-trio-hydro-f1f2-listen.yaml) ([otwórz na GitHubie](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-f1f2-listen.yaml) · [pobierz (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-f1f2-listen.yaml)) |
+| **Magistrala strefowa (A26), tylko nasłuch** – PortABC, moduł RS485 na porcie C, bez pinu TX | [`examples/immergas-trio-hydro-zone-listen.yaml`](../examples/immergas-trio-hydro-zone-listen.yaml) ([otwórz na GitHubie](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-zone-listen.yaml) · [pobierz (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-zone-listen.yaml)) |
 | **HYBRID** – bramka OpenTherm + F1/F2 + magistrala strefowa | [`examples/immergas-trio-hydro.yaml`](../examples/immergas-trio-hydro.yaml) ([otwórz na GitHubie](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro.yaml) · [pobierz (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro.yaml)) |
 | **ELECTRIC** – F1/F2 + magistrala strefowa | [`examples/immergas-trio-hydro-electric.yaml`](../examples/immergas-trio-hydro-electric.yaml) ([otwórz na GitHubie](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-electric.yaml) · [pobierz (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-electric.yaml)) |
 
@@ -92,6 +93,11 @@ w MAGIS, z tymi różnicami (szczegóły w [mapie PDU F1/F2](ff-nasa-pdu-map.pl.
   w trybie CWU. Cykl CWU widać na F1 / F2 tylko po celu wody (`0x4247`) rosnącym do nastawy CWU.
 - **Prąd jednostki zewnętrznej** (`0x8217`) to prąd sprężarki, ok. połowa prądu z sieci; wartości mocy to sumy minutowe,
   ok. 50 s za licznikiem.
+- **Tryb cichy i ograniczenie mocy pompy (A26) to dwie funkcje:** tryb cichy = `0x4046` (*Tryb cichy*, od 1.13.0), limit
+  58 → 36 Hz. Ograniczenie mocy = `0x428D` z procentem, limit = 58 Hz × %; A26 wysyła co najmniej 30 % i w krokach co
+  10 %, a zmiana dociera na F1 / F2 do ~3 min później. W TRIO nazwy encji z MAGIS znaczą: *Funkcja nocna U11
+  (aktywna)* = ograniczenie mocy działa, *Nocny limit wydajności* = jego procent, *Limit nocny sprężarki
+  (U11)* = ograniczenie mocy włączone (także przy 100 %).
 
 ## Co zrobiłby tester
 
@@ -101,8 +107,15 @@ w MAGIS, z tymi różnicami (szczegóły w [mapie PDU F1/F2](ff-nasa-pdu-map.pl.
    Konfiguracja: plik *Pierwszy test* powyżej; niczego nie nadaje na magistralę.
 2. **HYBRID: bramka OpenTherm** między jednostką wewnętrzną a VICTRIX TERA 24 PLUS (zobacz
    [Kotły OpenTherm](opentherm-hub.pl.md#dwa-tryby)): o co jednostka wewnętrzna prosi kocioł, płomień, modulacja, błędy.
-3. **Magistrala strefowa, tylko nagrywanie.** Log ruchu Modbus między jednostką wewnętrzną a panelem strefy albo
-   Dominusem, żeby sprawdzić, czy zgadza się z mapą panelu strefy MAGIS.
+3. **Magistrala strefowa, tylko nagrywanie.** Log ruchu Modbus między jednostką wewnętrzną a panelem A26, panelem
+   strefy albo Dominusem, żeby sprawdzić, czy zgadza się z mapą panelu strefy MAGIS. Konfiguracja: *Magistrala
+   strefowa (A26), tylko nasłuch* powyżej – pakiet `zone_listen`, UART nie ma pinu TX. Znajduje ramki po CRC Modbus i
+   loguje każde odpytanie raz (`POLL`), każdy zapis (`WRITE`) i każdą zmianę rejestru (`CHG`) z adresem urządzenia.
+   - *Valid frames* rośnie, a *Junk bytes* stoi blisko 0 = ustawienia są dobre. Jeśli nie, zamień A / B, potem
+     spróbuj `zl_parity: NONE`, `zl_stop_bits: "2"`, `zl_baud_rate: "19200"`.
+   - Zostaw go na ~30 min bez dotykania, naciśnij *Dump register table*, potem zmieniaj na A26 jedną rzecz naraz i
+     zapisuj godzinę.
+   - F1 / F2 już na porcie B tego samego AtomS3: dodaj `packages/zone_listen.yaml` do tamtej konfiguracji.
 
 Co nagrać: [Zbieranie logów](collecting-logs.pl.md).
 

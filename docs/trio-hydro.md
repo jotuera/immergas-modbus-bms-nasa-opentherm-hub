@@ -64,6 +64,7 @@ PortABC.
 | Version | Configuration file |
 |---|---|
 | **First test** – F1/F2 only, listen only, no PortABC (ELECTRIC and HYBRID) | [`examples/immergas-trio-hydro-f1f2-listen.yaml`](../examples/immergas-trio-hydro-f1f2-listen.yaml) ([open on GitHub](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-f1f2-listen.yaml) · [download (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-f1f2-listen.yaml)) |
+| **Zone bus (A26), listen only** – PortABC, RS485 unit on port C, no TX pin | [`examples/immergas-trio-hydro-zone-listen.yaml`](../examples/immergas-trio-hydro-zone-listen.yaml) ([open on GitHub](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-zone-listen.yaml) · [download (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-zone-listen.yaml)) |
 | **HYBRID** – OpenTherm gateway + F1/F2 + zone bus | [`examples/immergas-trio-hydro.yaml`](../examples/immergas-trio-hydro.yaml) ([open on GitHub](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro.yaml) · [download (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro.yaml)) |
 | **ELECTRIC** – F1/F2 + zone bus | [`examples/immergas-trio-hydro-electric.yaml`](../examples/immergas-trio-hydro-electric.yaml) ([open on GitHub](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-electric.yaml) · [download (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-electric.yaml)) |
 
@@ -92,6 +93,11 @@ on the MAGIS, with these differences (details in the [F1/F2 PDU map](ff-nasa-pdu
   in DHW mode. A DHW cycle shows on F1 / F2 only as the water target (`0x4247`) going up to the DHW setpoint.
 - **Outdoor current** (`0x8217`) is the compressor current, about half of the mains current; the power values are
   one-minute sums, about 50 s behind a meter.
+- **Silent Mode and heat pump power reduction (A26) are two functions:** Silent Mode = `0x4046` (*Silent Mode*, since
+  1.13.0), limit 58 → 36 Hz. Power reduction = `0x428D` with the percentage, limit = 58 Hz × %; the A26 sends at least
+  30 % and in 10 % steps, and the change reaches F1 / F2 up to ~3 min later. On a TRIO the MAGIS entity names mean:
+  *Night function (U11) active* = power reduction on, *Night capacity limit* = its percentage, *Compressor night limit (U11)* =
+  power reduction enabled (also at 100 %).
 
 ## What a tester would do
 
@@ -101,8 +107,15 @@ on the MAGIS, with these differences (details in the [F1/F2 PDU map](ff-nasa-pdu
    Configuration: the *First test* file above; it sends nothing on the bus.
 2. **HYBRID: the OpenTherm gateway** between the indoor unit and the VICTRIX TERA 24 PLUS (see
    [OpenTherm boilers](opentherm-hub.md#two-modes)): what the indoor unit asks the boiler for, flame, modulation, faults.
-3. **The zone bus, recording only.** A log of the Modbus traffic between the indoor unit and the zone panel or Dominus,
-   to check whether it matches the MAGIS zone panel map.
+3. **The zone bus, recording only.** A log of the Modbus traffic between the indoor unit and the A26 panel, zone panel
+   or Dominus, to check whether it matches the MAGIS zone panel map. Configuration: *Zone bus (A26), listen only*
+   above – package `zone_listen`, the UART has no TX pin. It finds the frames by their Modbus CRC and logs each poll
+   once (`POLL`), every write (`WRITE`) and every changed register (`CHG`) with the slave address.
+   - *Valid frames* grows and *Junk bytes* stays near 0 = the right settings. Otherwise swap A / B, then try
+     `zl_parity: NONE`, `zl_stop_bits: "2"`, `zl_baud_rate: "19200"`.
+   - Leave it ~30 min untouched, press *Dump register table*, then change one thing at a time on the A26 and note
+     the time.
+   - F1 / F2 already on port B of the same AtomS3: add `packages/zone_listen.yaml` to that configuration instead.
 
 What to record: [Collecting logs](collecting-logs.md).
 

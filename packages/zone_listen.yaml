@@ -1,0 +1,192 @@
+# Immergas zone bus (Modbus RTU) - package "zone_listen": a passive listener for an unknown Modbus line
+# Written for the TRIO HYDRO zone bus (indoor unit <-> A26 remote panel / zone devices, 9600 8E1 per the manuals), but it
+# works on any Modbus RTU line. The UART has NO TX pin, so the hub cannot send anything - no resistor either, the
+# listener taps the line in parallel.
+# What it does:
+#   - splits the byte stream into frames by their Modbus CRC (works even when two frames arrive in one chunk);
+#   - logs every new poll (slave, function, first register, count) once, every write (FC 06 / 16) and every change
+#     of a register value, with the slave address - so the map can be built from the log;
+#   - optionally logs every frame in hex ("Log raw frames");
+#   - counts valid frames and bytes that fit no frame: many junk bytes and no frames = wrong baud rate / parity / A-B.
+# Part of jotuera/immergas-modbus-bms-nasa-opentherm-hub (PolyForm Noncommercial 1.0.0). Loaded by the main YAML through `packages:`.
+# Substitutions, ids and log tag start with zl_ so it can sit next to the other packages on one device.
+
+substitutions:
+  zl_name_prefix: "Immergas ZL - "
+  zl_uart_rx_pin: GPIO6        # Port C of the ATOMIC PortABC (white wire = RX)
+  zl_baud_rate: "9600"
+  zl_parity: EVEN              # NONE / EVEN / ODD - try the others if "Valid frames" stays 0
+  zl_stop_bits: "1"
+
+uart:
+  - id: zl_uart
+    rx_pin: ${zl_uart_rx_pin}  # no tx_pin: receive only
+    baud_rate: ${zl_baud_rate}
+    data_bits: 8
+    parity: ${zl_parity}
+    stop_bits: ${zl_stop_bits}
+    rx_buffer_size: 2048
+    debug:
+      direction: RX
+      dummy_receiver: true
+      after:
+        timeout: 5ms
+        bytes: 256
+      sequence:
+        - lambda: |-
+            auto &buf = id(zl_buf);
+            auto crc16 = [](const uint8_t *p, size_t n) -> uint16_t {
+              uint16_t c = 0xFFFF;
+              for (size_t i = 0; i < n; i++) {
+                c ^= p[i];
+                for (int b = 0; b < 8; b++) c = (c & 1) ? (c >> 1) ^ 0xA001 : c >> 1;
+              }
+              return c;
+            };
+            // leftovers older than 500 ms belong to no frame
+            uint32_t now = millis();
+            if (!buf.empty() && now - id(zl_last_ms) > 500) { id(zl_junk) += buf.size(); buf.clear(); }
+            id(zl_last_ms) = now;
+            buf.insert(buf.end(), bytes.begin(), bytes.end());
+
+            auto note = [&](uint8_t a, uint16_t reg, uint16_t v) {
+              uint32_t k = ((uint32_t) a << 16) | reg;
+              auto it = id(zl_regs).find(k);
+              if (it == id(zl_regs).end()) {
+                id(zl_regs)[k] = v;
+                if (id(zl_log_new).state) ESP_LOGI("zl", "NEW   slave %u reg %u = %u (0x%04X)", a, reg, v, v);
+              } else if (it->second != v) {
+                ESP_LOGI("zl", "CHG   slave %u reg %u: %u -> %u (0x%04X)", a, reg, it->second, v, v);
+                it->second = v;
+              }
+            };
+
+            while (buf.size() >= 4) {
+              size_t len = 0, maxn = std::min<size_t>(buf.size(), 256);
+              for (size_t n = 4; n <= maxn; n++) {
+                uint16_t c = crc16(buf.data(), n - 2);
+                if (buf[n - 2] == (c & 0xFF) && buf[n - 1] == (c >> 8)) { len = n; break; }
+              }
+              if (len == 0) {
+                if (buf.size() < 256) break;            // maybe a frame still arriving
+                buf.erase(buf.begin()); id(zl_junk) += 1; continue;
+              }
+              const uint8_t *f = buf.data();
+              uint8_t a = f[0], fc = f[1];
+              id(zl_frames) += 1;
+              if (id(zl_log_frames).state) {
+                std::string s; char t[4];
+                for (size_t i = 0; i < len; i++) { snprintf(t, sizeof(t), "%02X ", f[i]); s += t; }
+                ESP_LOGD("zl", "FRAME %s", s.c_str());
+              }
+              if (fc & 0x80) {
+                ESP_LOGW("zl", "EXC   slave %u fc %u code %u", a, fc & 0x7F, f[2]);
+              } else if ((fc == 3 || fc == 4) && len == 8) {        // read request
+                id(zl_q_addr) = a; id(zl_q_fc) = fc; id(zl_q_ms) = now;
+                id(zl_q_reg) = (f[2] << 8) | f[3]; id(zl_q_cnt) = (f[4] << 8) | f[5];
+                uint64_t k = ((uint64_t) a << 40) | ((uint64_t) fc << 32) | ((uint32_t) id(zl_q_reg) << 16) | id(zl_q_cnt);
+                if (id(zl_polls).insert(k).second)
+                  ESP_LOGI("zl", "POLL  slave %u fc %u reg %u x%u", a, fc, id(zl_q_reg), id(zl_q_cnt));
+              } else if ((fc == 3 || fc == 4) && len == (size_t) f[2] + 5) {  // read reply
+                if (a == id(zl_q_addr) && fc == id(zl_q_fc) && now - id(zl_q_ms) < 1000 && f[2] == 2 * id(zl_q_cnt)) {
+                  for (uint16_t i = 0; i < id(zl_q_cnt); i++) note(a, id(zl_q_reg) + i, (f[3 + 2 * i] << 8) | f[4 + 2 * i]);
+                } else {
+                  ESP_LOGD("zl", "reply slave %u fc %u (%u bytes) without a matching request", a, fc, f[2]);
+                }
+              } else if (fc == 6 && len == 8) {                    // write single (request = reply)
+                uint16_t reg = (f[2] << 8) | f[3], v = (f[4] << 8) | f[5];
+                ESP_LOGI("zl", "WRITE slave %u reg %u = %u (0x%04X) [fc 6]", a, reg, v, v);
+                note(a, reg, v);
+              } else if (fc == 16 && len > 9 && len == (size_t) f[6] + 9) {  // write multiple request
+                uint16_t reg = (f[2] << 8) | f[3], cnt = (f[4] << 8) | f[5];
+                for (uint16_t i = 0; i < cnt && 8 + 2 * i < len - 2; i++) {
+                  uint16_t v = (f[7 + 2 * i] << 8) | f[8 + 2 * i];
+                  ESP_LOGI("zl", "WRITE slave %u reg %u = %u (0x%04X) [fc 16]", a, reg + i, v, v);
+                  note(a, reg + i, v);
+                }
+              } else if (fc == 16 && len == 8) {
+                // write multiple reply - nothing new
+              } else {
+                ESP_LOGI("zl", "OTHER slave %u fc %u, %u bytes", a, fc, (unsigned) len);
+              }
+              buf.erase(buf.begin(), buf.begin() + len);
+            }
+            if (buf.size() > 512) { id(zl_junk) += buf.size(); buf.clear(); }
+
+globals:
+  - {id: zl_buf, type: "std::vector<uint8_t>", restore_value: no}
+  - {id: zl_regs, type: "std::map<uint32_t, uint16_t>", restore_value: no}
+  - {id: zl_polls, type: "std::set<uint64_t>", restore_value: no}
+  - {id: zl_frames, type: uint32_t, restore_value: no, initial_value: "0"}
+  - {id: zl_junk, type: uint32_t, restore_value: no, initial_value: "0"}
+  - {id: zl_last_ms, type: uint32_t, restore_value: no, initial_value: "0"}
+  - {id: zl_q_ms, type: uint32_t, restore_value: no, initial_value: "0"}
+  - {id: zl_q_addr, type: uint8_t, restore_value: no, initial_value: "0"}
+  - {id: zl_q_fc, type: uint8_t, restore_value: no, initial_value: "0"}
+  - {id: zl_q_reg, type: uint16_t, restore_value: no, initial_value: "0"}
+  - {id: zl_q_cnt, type: uint16_t, restore_value: no, initial_value: "0"}
+
+switch:
+  - platform: template
+    name: "${zl_name_prefix}Log raw frames"
+    id: zl_log_frames
+    icon: mdi:script-text-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: template
+    name: "${zl_name_prefix}Log new registers"
+    id: zl_log_new
+    icon: mdi:new-box
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+button:
+  - platform: template
+    name: "${zl_name_prefix}Dump register table"
+    icon: mdi:table-arrow-down
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          ESP_LOGI("zl", "DUMP  %u registers, %u polls", (unsigned) id(zl_regs).size(), (unsigned) id(zl_polls).size());
+          for (auto &p : id(zl_polls))
+            ESP_LOGI("zl", "DUMP  poll slave %u fc %u reg %u x%u", (unsigned) (p >> 40), (unsigned) ((p >> 32) & 0xFF),
+                     (unsigned) ((p >> 16) & 0xFFFF), (unsigned) (p & 0xFFFF));
+          for (auto &r : id(zl_regs))
+            ESP_LOGI("zl", "DUMP  slave %u reg %u = %u (0x%04X)", (unsigned) (r.first >> 16), (unsigned) (r.first & 0xFFFF),
+                     r.second, r.second);
+  - platform: template
+    name: "${zl_name_prefix}Clear register table"
+    icon: mdi:table-remove
+    entity_category: diagnostic
+    on_press:
+      - lambda: |-
+          id(zl_regs).clear(); id(zl_polls).clear(); id(zl_frames) = 0; id(zl_junk) = 0;
+          ESP_LOGI("zl", "register table cleared");
+
+sensor:
+  - platform: template
+    name: "${zl_name_prefix}Valid frames"
+    icon: mdi:check-network-outline
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(zl_frames);
+  - platform: template
+    name: "${zl_name_prefix}Junk bytes"
+    icon: mdi:alert-circle-outline
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(zl_junk);
+  - platform: template
+    name: "${zl_name_prefix}Registers seen"
+    icon: mdi:table
+    entity_category: diagnostic
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: return id(zl_regs).size();

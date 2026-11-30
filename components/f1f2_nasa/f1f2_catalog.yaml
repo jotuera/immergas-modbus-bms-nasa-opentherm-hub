@@ -103,12 +103,18 @@ sensors:
   odu_water_out:          {pdu: 0x82E0, src: outdoor, dec: temp, unit: "°C", dc: temperature, sc: measurement, acc: 1}
   odu_eva_in:             {pdu: 0x82DE, src: outdoor, dec: temp, unit: "°C", dc: temperature, sc: measurement, acc: 1}
   # 0x82B6 follows the order frequency 0x8236 (R2 0.994) but can read 60 while the limit is 58 Hz: a request before limits?
+  # 1.13.0: on a rise it follows 0x8236 in the same sequence; on a fall it waits until the real frequency 0x8238 has
+  # reached the new order (33-54 s later) - an internal reference with its own transition logic, still a candidate
   freq_request_82b6:      {pdu: 0x82B6, src: outdoor, dec: raw, unit: "Hz", dc: frequency, sc: measurement, acc: 0, cat: diagnostic, status: candidate}
   # 0x82DB = VAR_OUT_PHASE_CURRENT, no scaling in NASA.ptc; stayed at 11 for 11 min while the mains current fell 11.4 -> 7.5 A
+  # (DHW), but fell 7 -> 4 with the compressor 58 -> 16 Hz under power reduction (1.13.0) - not a peak value, meaning open
   phase_current_82db:     {pdu: 0x82DB, src: outdoor, dec: raw, acc: 0, cat: diagnostic, status: unknown}
   # unknown / raw (diagnostic)
   raw_041b:               {pdu: 0x041B, src: outdoor, dec: raw, acc: 0, cat: diagnostic, status: unknown}
   raw_8201:               {pdu: 0x8201, src: outdoor, dec: raw, acc: 0, cat: diagnostic, status: unknown}
+  # 1.13.0: indoor 0x22F7 = 0 in every capture except Silent Mode on a TRIO HYDRO (0 -> 1 -> 3 -> 2 -> 1 -> 0, steps
+  # ~160 s apart, back to 0 ~3 min after Silent Mode OFF); the outdoor unit's own 0x22F7 stays 10 (src filters it out)
+  raw_22f7:               {pdu: 0x22F7, src: indoor, dec: raw, acc: 0, cat: diagnostic, status: unknown}
   raw_8239:               {pdu: 0x8239, src: outdoor, dec: raw, acc: 0, cat: diagnostic, status: deprecated}   # use frequency_limit
   raw_823f:               {pdu: 0x823F, src: outdoor, dec: raw, acc: 0, cat: diagnostic, status: unknown}
   raw_8243:               {pdu: 0x8243, src: outdoor, dec: raw, acc: 0, cat: diagnostic, status: unknown}
@@ -145,6 +151,9 @@ binary_sensors:
   smart_grid:             {pdu: 0x4124, src: indoor}
   # 0x428D != 0 while the Immergas night function U11 is active (the MIM broadcasts 0x011E = 30 % capacity
   # request; the % itself is the low byte - exposed as the "night capacity limit" template sensor).
+  # 1.13.0, TRIO HYDRO (A26 "heat pump power reduction"): high byte 1 = on, low byte = %; the outdoor unit sets its
+  # frequency limit 0x8239 = floor(normal limit x % / 100). The Immergas side sends at least 30 % (A26 10 % -> 30 %)
+  # and in 10 % steps (65 % -> 60 %); broadcast every ~160 s, so a change shows up to ~3 min later.
   night_mode:             {pdu: 0x428D, src: indoor, icon: "mdi:weather-night"}
   compressor:             {pdu: 0x8010, src: outdoor, dc: running}
   four_way_valve:         {pdu: 0x801A, src: outdoor}
@@ -152,14 +161,20 @@ binary_sensors:
   base_heater:            {pdu: 0x80AF, src: outdoor, dc: heat}
   # 0x80B1 = 1 while the compressor runs under the Immergas night-function (U11) frequency limit (read-only
   # ODU flag; the limit itself is driven by Immergas via 0x428D -> 0x8239).
+  # 1.13.0: = 1 whenever the limitation is enabled, also at 100 % (no real reduction); not set by Silent Mode.
   night_limit:            {pdu: 0x80B1, src: outdoor, icon: "mdi:weather-night"}
   # 0x8002 = 1 while the indoor unit orders the outdoor unit to run (on ~20 s before the compressor starts, off when the
   # heat demand ends) - candidate, one heating block observed 6-7.11.2026
   odu_run_command:        {pdu: 0x8002, src: outdoor, icon: "mdi:play-circle-outline"}
   # 0x440E bit 0 = the indoor unit's demand (set at the start of a heat demand, bit 1 follows 2 s later; 0x400 idle)
+  # 1.13.0, TRIO HYDRO: bit 0 follows zone power 0x4000, bit 1 the thermo demand 0x4028 (0x0401 for ~20 s at a start
+  # before 0x0403), bit 10 always set - so indoor_demand and thermo_demand are not the same signal
   indoor_demand:          {pdu: 0x440E, src: indoor, mask: 0x1, icon: "mdi:fire"}
   # 1.12.0: 0x4028 = ENUM_IN_STATE_THERMO (NASA.ptc), the thermo demand; same transitions as 0x440E bit 0 on a TRIO
   thermo_demand:          {pdu: 0x4028, src: indoor, icon: "mdi:fire"}
+  # 1.13.0: 0x4046 = ENUM_IN_SILENCE (NASA.ptc), Silent Mode; on a TRIO HYDRO 0/1 every ~2 s while on, limit 58 -> 36 Hz,
+  # fan 580 -> 340 rpm; a separate function from the power reduction (0x428D / 0x80B1 stay 0)
+  silent_mode:            {pdu: 0x4046, src: indoor, icon: "mdi:volume-low"}
 
 text_sensors:
   # mode: map (translations maps.<map>), error (translations errors), firmware (structure), hex (structure)

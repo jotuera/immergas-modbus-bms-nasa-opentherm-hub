@@ -75,6 +75,7 @@ sensors:
   linked_indoor_units: Csatlakoztatott beltéri egységek
   raw_041b: NASA kültéri PDU 041B LONG RAW
   raw_8201: NASA kültéri PDU 8201 RAW
+  raw_22f7: NASA beltéri PDU 22F7 RAW
   raw_8239: NASA kültéri PDU 8239 RAW
   raw_823f: NASA kültéri PDU 823F RAW
   raw_8243: NASA kültéri PDU 8243 RAW
@@ -113,6 +114,7 @@ binary_sensors:
   odu_run_command: Kültéri egység indítási parancs
   indoor_demand: Beltéri egység igénye
   thermo_demand: Thermo igény (4028)
+  silent_mode: Csendes üzemmód (4046)
   night_mode: Éjszakai funkció (U11) aktív
 
 text_sensors:
