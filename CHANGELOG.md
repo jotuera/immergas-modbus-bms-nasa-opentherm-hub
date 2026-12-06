@@ -7,6 +7,7 @@ in your device YAML, which package versions it brings.
 
 | Release | Date | Highlights |
 |---|---|---|
+| [v1.13.3](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/releases/tag/v1.13.3) | 2026-12-06 | D03 (DHW cylinder) falls back to T-/T+ when D+/D- has had no 3016 for 10 min (physical zone 1 panel, issue #9); cards 0.93.11: the firmware in the Connectivity card shows two decimals (5.02) |
 | [v1.13.2](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/releases/tag/v1.13.2) | 2026-12-06 | TT: a *BMS connection* switch left OFF now stays OFF after a reboot (the Modbus controllers restarted their poller after the switch restored OFF); knowledge base: register 2010 does not start heating on fw 8.3 either (issue #6) |
 | [v1.13.1](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/releases/tag/v1.13.1) | 2026-12-06 | TRIO HYDRO: the A26 panel is on T+ / T- (X105), not on the zone bus D+ / D- (X102); the A26 listener example defaults to 8N1 (`zl_parity: NONE`), D+ / D- stays 8E1; bus table with terminal blocks and a note on the Samsung MIM rotary switch |
 | [v1.13.0](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/releases/tag/v1.13.0) | 2026-12-01 | TRIO HYDRO (issue #8): Silent Mode binary sensor (0x4046) and indoor 0x22F7 RAW in `f1f2_trio`; Silent Mode vs. heat pump power reduction documented (0x428D -> 0x8239, A26 minimum 30 %, 0x80B1, 0x440E bits). New package `zone_listen` + example: a passive Modbus RTU listener for the TRIO zone bus (A26), no TX pin |

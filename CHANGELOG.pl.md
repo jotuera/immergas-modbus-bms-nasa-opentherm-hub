@@ -7,6 +7,7 @@ urządzenia i jakie wersje pakietów wnosi.
 
 | Wydanie | Data | Najważniejsze |
 |---|---|---|
+| [v1.13.3](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/releases/tag/v1.13.3) | 2026-12-06 | D03 (zasobnik CWU) z T-/T+, gdy D+/D- nie podał 3016 przez 10 min (fizyczny panel strefy 1, issue #9); karty 0.93.11: oprogramowanie w karcie Łączność z dwoma miejscami po przecinku (5.02) |
 | [v1.13.2](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/releases/tag/v1.13.2) | 2026-12-06 | TT: przełącznik *BMS connection* wyłączony przed restartem zostaje wyłączony (kontrolery Modbus wznawiały odpytywanie po przywróceniu stanu OFF); baza wiedzy: rejestr 2010 nie uruchamia grzania także na fw 8.3 (issue #6) |
 | [v1.13.1](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/releases/tag/v1.13.1) | 2026-12-06 | TRIO HYDRO: panel A26 jest na T+ / T- (X105), a nie na magistrali stref D+ / D- (X102); przykład nasłuchu A26 domyślnie 8N1 (`zl_parity: NONE`), D+ / D- zostaje 8E1; tabela magistral z listwami zacisków i uwaga o przełączniku obrotowym płytki Samsung MIM |
 | [v1.13.0](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/releases/tag/v1.13.0) | 2026-12-01 | TRIO HYDRO (issue #8): czujnik binarny trybu cichego (0x4046) i surowy 0x22F7 jednostki wewnętrznej w `f1f2_trio`; opis trybu cichego i ograniczenia mocy pompy (0x428D -> 0x8239, minimum 30 % z A26, 0x80B1, bity 0x440E). Nowy pakiet `zone_listen` + przykład: bierny podsłuch Modbus RTU magistrali stref TRIO (A26), bez pinu TX |

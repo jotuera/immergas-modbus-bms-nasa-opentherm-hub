@@ -24,7 +24,7 @@ class ImmergasLinksCard extends HubCard {
     if (!this.noBms && (this.eid("tt_bms") || this.eid("d99_raw"))) out.push({ k: this.eid("tt_bms") ? "tt_bms" : "d99_raw", icon: "mdi:lan-connect", name: ["BMS", "BMS"], bus: "T-/T+",
       st: !bmsOn ? "off" : ttOk ? "ok" : "bad",
       detail: !bmsOn ? this.t("odpytywanie wyłączone", "polling off") : ttOk ? this.t("piec odpowiada (slave 11)", "the boiler answers (slave 11)")
-        + (this.s("dd_fw") && !this.bad("dd_fw") ? this.t(" · oprogramowanie ", " · firmware ") + this.s("dd_fw") : "") : this.t("piec nie odpowiada", "the boiler does not answer") });
+        + (this.s("dd_fw") && !this.bad("dd_fw") ? this.t(" · oprogramowanie ", " · firmware ") + (isNaN(this.n("dd_fw")) ? this.s("dd_fw") : this.n("dd_fw").toFixed(2)) : "") : this.t("piec nie odpowiada", "the boiler does not answer") });
 
     const nasaOn = !this.eid("f_nasa") || this.on("f_nasa"), rx = this.n("nasa_rx"), alive = this.age("nasa_rx") < 180;
     if (this.eid("nasa_rx") || this.eid("f_nasa")) out.push({ k: this.eid("nasa_rx") ? "nasa_rx" : "f_nasa", icon: "mdi:swap-horizontal-bold", name: ["NASA", "NASA"], bus: "F1/F2",

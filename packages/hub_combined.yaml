@@ -669,6 +669,15 @@ sensor:
     internal: true
   - id: !extend tt_d03_dhw_temperatura_zasobnika      # D03 zasobnik CWU (3016)
     internal: true
+    # D03 comes from D+/D- only while the boiler writes 3016 to the zone 1 panel. With a physical panel it may not:
+    # if D+/D- has had no 3016 for 10 min, take the T-/T+ copy (skip the 0.1 °C of the DHW boost).
+    on_value:
+      - lambda: |-
+          if (std::isnan(x) || x < 1.0f || x > 99.0f) return;
+          const uint32_t last = id(dd_dhw_temp_bus_ms);
+          if (last != 0 && millis() - last < 600000) return;
+          id(dd_dhw_temp_raw) = (int) lroundf(x * 10.0f);
+          id(dd_dhw_temp_sensor).publish_state(id(dd_dhw_temp_raw) / 10.0f);
   - id: !extend tt_pdu_2100                           # kod błędu kotła (2100)
     internal: true
   - id: !extend tt_d04_calc_flow_setpoint             # D04 wyliczona zadana zasilania (3003)

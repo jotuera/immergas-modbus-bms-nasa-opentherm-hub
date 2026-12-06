@@ -466,6 +466,13 @@ globals:
     restore_value: no
     initial_value: '0'
 
+  # When 3016 last came from the bus (millis, 0 = never). With a physical zone 1 panel the boiler may not send it;
+  # hub_combined then fills D03 from T-/T+.
+  - id: dd_dhw_temp_bus_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
+
   - id: dd_outside_temp_raw
     type: int
     restore_value: no
@@ -2124,6 +2131,7 @@ interval:
 
             if (reg == REG_DHW_TEMP) {
               id(dd_dhw_temp_raw) = value;
+              id(dd_dhw_temp_bus_ms) = millis();
               id(dd_dhw_temp_sensor).publish_state(value / 10.0f);
               ESP_LOGI("dd_value", "%s DHW temp PDU %u = %d / %.1f°C", source, reg, value, value / 10.0f);
               return;
