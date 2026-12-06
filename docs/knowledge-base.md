@@ -517,7 +517,7 @@ changes the value on the boiler.
   changes.
 - **Thermostat contact 40-1/41 needs a zone 1 panel on D+/D-.** On fw 6.0 with an active BMS master, the thermostat
   contact starts heating only when a zone 1 panel is on D+/D- (physical with A31 = RPT, or emulated). Register 2010 does
-  not help (fw 4.3 and 6.0). Reports that 2010 works come from fw 8.3+.
+  not help (fw 4.3, 6.0 and 8.3; on fw 8.3 the boiler does not even keep the bit).
 - **Settings not visible on T-/T+:** I08, P07 (but D06 is already corrected), P11, P13, P21, P23, P24, T09, T23,
   **U11**, A05, A18, A31, A41, menu M (M13, M15–M17).
 

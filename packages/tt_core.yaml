@@ -20,6 +20,17 @@ esphome:
   project:
     name: "jotuera.immergas-modbus-bms-nasa-opentherm-hub"
     version: "${tt_project_version}"
+  # The switch below restores OFF early in the boot, but the Modbus controllers set up later and restart their
+  # poller. Apply the OFF state again once everything has started (priority below the controllers' 600).
+  on_boot:
+    - priority: 200
+      then:
+        - lambda: |-
+            if (!id(tt_bms_connection_switch).state) {
+              id(tt_bms).stop_poller();
+              id(tt_bms_diag).stop_poller();
+              ESP_LOGW("tt_bms", "BMS connection OFF (restored) - polling paused");
+            }
 
 # Atom Lite + MAX3485 / RS485 TTL 3.3 V. Immergas T+ / T- -> RS485 A/B. If no response or CRC errors, swap T+ and T-.
 uart:

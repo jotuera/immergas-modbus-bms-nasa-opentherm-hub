@@ -509,7 +509,7 @@ wartość na kotle.
   (fw 6.0) jest odwrotnie: kocioł trzyma tryb z BMS i cofa zmiany z klawiatury.
 - **Termostat 40-1/41 wymaga panelu strefy 1 na D+/D-.** Na fw 6.0 przy działającym masterze BMS styk termostatu
   uruchamia grzanie tylko wtedy, gdy na D+/D- jest panel strefy 1 (fizyczny z A31 = RPT albo emulowany). Rejestr 2010
-  w tym nie pomaga (fw 4.3 i 6.0). Zgłoszenia, że 2010 działa, pochodzą z fw 8.3+.
+  w tym nie pomaga (fw 4.3, 6.0 i 8.3; na fw 8.3 kocioł nawet nie zachowuje bitu).
 - **Ustawienia niewidoczne na T-/T+:** I08, P07 (ale D06 jest już po korekcie), P11, P13, P21, P23, P24, T09, T23,
   **U11**, A05, A18, A31, A41, menu M (M13, M15–M17).
 

@@ -10,11 +10,11 @@
 # 4011 is cleared at every boot (never leave an override behind after a reboot or a power cut).
 esphome:
   on_boot:
-    priority: -100
-    then:
-      - number.set:
-          id: tt_dhw_bms_temp_set
-          value: 0
+    - priority: -100
+      then:
+        - number.set:
+            id: tt_dhw_bms_temp_set
+            value: 0
 
 sensor:
   - platform: modbus_controller
