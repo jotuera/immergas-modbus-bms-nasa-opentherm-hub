@@ -235,6 +235,8 @@ void NasaHub::handle_packet_(const Packet &p) {
     return;
   uint32_t src = p.src.raw();
   for (const Message &m : p.messages) {
+    if (m.id == 0x4612 && m.kind == MessageKind::STRUCTURE)
+      this->decode_fsv_info_(p.src, m);
     this->last_value_[m.id] = m.value;  // remember every value, for control readback
     if (m.kind != MessageKind::STRUCTURE) {
       uint64_t key = (uint64_t(src) << 16) | m.id;
@@ -399,6 +401,39 @@ void NasaHub::request_read(const std::vector<uint16_t> &ids, const Address &dst)
   }
 }
 
+void NasaHub::read_fsv_info(uint16_t fsv) {
+  if (!this->transmit_ || !this->bus_enabled_ || !this->panel_emulation_) {
+    ESP_LOGW(TAG, "FSV info %u not read: needs transmit, NASA connection and Emulate EHS panel", fsv);
+    return;
+  }
+  PendingRequest r;
+  r.dst = Address::from_raw(this->indoor_address_);
+  r.ids.push_back(0x4612);
+  r.payload.assign(15, 0);
+  r.payload[0] = uint8_t(fsv >> 8);
+  r.payload[1] = uint8_t(fsv);
+  this->queue_.push_back(r);
+  ESP_LOGI(TAG, "FSV info %u: READ 0x4612 queued to %s", fsv, r.dst.to_string().c_str());
+}
+
+void NasaHub::decode_fsv_info_(const Address &src, const Message &m) {
+  const std::vector<uint8_t> &b = m.data;
+  std::string hex = hex_bytes(b.data(), b.size());
+  if (b.size() < 11) {
+    this->last_fsv_info_ = "0x4612 short answer: " + hex;
+    ESP_LOGW(TAG, "%s", this->last_fsv_info_.c_str());
+    return;
+  }
+  // layout: FSV(2) ?(1) type(1) ?(1) min(2) max(2) value(2) ... - all big-endian, signed
+  auto s16 = [&b](size_t i) { return int(int16_t((uint16_t(b[i]) << 8) | b[i + 1])); };
+  unsigned fsv = (unsigned(b[0]) << 8) | b[1];
+  char t[120];
+  snprintf(t, sizeof(t), "FSV %u = %d (range %d..%d, type 0x%02X, raw) from %s", fsv, s16(9), s16(5), s16(7),
+           b[3], src.to_string().c_str());
+  this->last_fsv_info_ = t;
+  ESP_LOGI(TAG, "%s | %s", t, hex.c_str());
+}
+
 void NasaHub::poll_now() {
   this->first_poll_done_ = true;
   this->last_poll_ = millis();
@@ -468,6 +503,8 @@ void NasaHub::send_request_(PendingRequest &req) {
   for (uint16_t id : req.ids) {
     Message m;
     m.id = id;  // READ carries zero payload of the size the id implies
+    if (Message::kind_of(id) == MessageKind::STRUCTURE)
+      m.data = req.payload;  // structure READ (e.g. 0x4612 FSV info) carries its request payload
     p.messages.push_back(m);
   }
   std::vector<uint8_t> frame = p.encode();

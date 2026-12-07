@@ -173,6 +173,10 @@ fsv:
   1042: Min. temp. pokojowa (grzanie)
   1051: Maks. temp. zasobnika CWU
   1052: Min. temp. zasobnika CWU
+  1061: Histereza temp. wody (grzanie)
+  1062: Histereza temp. wody (chłodzenie)
+  1063: Histereza temp. pokojowej (grzanie)
+  1064: Histereza temp. pokojowej (chłodzenie)
   2011: Krzywa grzewcza - temp. zewn. punkt 1
   2012: Krzywa grzewcza - temp. zewn. punkt 2
   2021: Krzywa grzewcza WL1 - temp. wody punkt 1

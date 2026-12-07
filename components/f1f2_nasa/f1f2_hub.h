@@ -99,6 +99,11 @@ class NasaHub : public Component, public uart::UARTDevice {
   // Queue READ requests (split into frames of <= 10 messages) to the read address.
   void request_read(const std::vector<uint16_t> &ids);
   void request_read(const std::vector<uint16_t> &ids, const Address &dst);
+  // FSV info (structure message 0x4612): READ one FSV by its number from the indoor unit. The request is the
+  // FSV number (2 bytes, big-endian) + 13 zero bytes; the answer carries type, min, max and the current value
+  // (signed 16-bit, raw - scale depends on the FSV). Logged at INFO and kept in last_fsv_info(). Read-only.
+  void read_fsv_info(uint16_t fsv);
+  const std::string &last_fsv_info() const { return this->last_fsv_info_; }
   // Re-read everything registered with poll: true (FSV etc.).
   void poll_now();
   void set_sniffer_enabled(bool on) {
@@ -163,6 +168,7 @@ class NasaHub : public Component, public uart::UARTDevice {
   struct PendingRequest {
     Address dst;
     std::vector<uint16_t> ids;
+    std::vector<uint8_t> payload;  // structure READ only (one id): payload sent instead of nothing
     uint8_t number{0};
     uint8_t attempts{0};
     uint32_t sent_at{0};
@@ -187,6 +193,7 @@ class NasaHub : public Component, public uart::UARTDevice {
   void note_device_(const Address &a);
   std::string device_label_(const Address &a) const;
   void check_addresses_();
+  void decode_fsv_info_(const Address &src, const Message &m);
 
   Address address_{ADDR_CLASS_JIG_TESTER, 0xFF, 0x00};
   Address read_address_{0xB2, 0x00, 0x20};
@@ -238,6 +245,7 @@ class NasaHub : public Component, public uart::UARTDevice {
   std::map<uint64_t, MapStat> bus_map_;      // (source raw << 16 | id) -> statistics
   std::map<uint32_t, std::string> map_src_;  // source raw -> "20.00.01"
   std::vector<uint16_t> known_ids_;          // message ids of the catalog / FSV list (described)
+  std::string last_fsv_info_;                // last decoded 0x4612 answer
 
   // devices seen on the bus (address -> frames) for address discovery
   std::map<uint32_t, uint32_t> devices_;

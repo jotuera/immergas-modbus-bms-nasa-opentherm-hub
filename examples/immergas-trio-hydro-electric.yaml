@@ -1,11 +1,12 @@
 # Immergas TRIO HYDRO ELECTRIC - example configuration (planned, looking for testers)
-# One AtomS3 Lite + ATOMIC PortABC on the two RS485 buses of the system (no boiler, so no OpenTherm):
+# One AtomS3 Lite + ATOMIC PortABC on the three RS485 buses of the system (no boiler, so no OpenTherm):
 #   Samsung NASA F1 / F2 (outdoor unit UE HYDRO HP <-> interface board A22) - listening first
-#   zone bus (Modbus RTU 9600 8E1, the indoor unit is master, zone panel 41 = 0x29 / 42) - listening first
+#   zone bus D+ / D- (X102, Modbus RTU 9600 8E1, the indoor unit is master, zone panel 41 = 0x29 / 42) - listening first
+#   A26 panel bus T+ / T- (X105, Modbus RTU 19200 8E1, A26 = slave 21) - listen only (package zone_listen, no TX pin)
 # Wiring (diagram: docs/trio-hydro.md#hardware-planned; the ports as in the MAGIS PRO / COMBO V2 hub):
 #   port A -> M5Stack Isolated RS485 Unit -> zone bus (RX G39, TX G38), 120 ohm across A-B
 #   port B -> M5Stack Isolated RS485 Unit -> F1 / F2 (RX G8, TX G7), no resistor
-#   port C free
+#   port C -> M5Stack Isolated RS485 Unit -> T+ / T- (RX G6 only), no resistor; leave +Vdc / GND (A26 supply) alone
 # F1 / F2 only: leave out the dd_ packages, the uart / switch blocks at the end and the PortABC, and put the RS485
 # unit in the Grove AtomS3 socket (f1f2_uart_rx_pin: GPIO1, f1f2_uart_tx_pin: GPIO2).
 # Everything starts passive: F1 / F2 with f1f2_transmit: "false" (listen only), the zone bus emulation switches OFF.
@@ -30,6 +31,11 @@ substitutions:
   f1f2_uart_tx_pin: GPIO7
   f1f2_transmit: "false"        # listen only; "true" later for the FSV values (polls the indoor board)
   f1f2_indoor_address: "20.00.00"   # TRIO HYDRO (checked on a HYBRID 8); the default 20.00.01 is the MAGIS MIM
+  # A26 panel bus T+ / T- on PortABC port C, listen only (confirmed on a TRIO HYDRO, issue #8)
+  zl_uart_rx_pin: GPIO6
+  zl_baud_rate: "19200"
+  zl_parity: EVEN
+  zl_stop_bits: "1"
 
 esphome:
   name: ${device_name}
@@ -44,7 +50,7 @@ esp32:
 
 logger:
   level: INFO
-  hardware_uart: USB_SERIAL_JTAG   # logs over USB, the UARTs stay free for the two RS485 buses
+  hardware_uart: USB_SERIAL_JTAG   # logs over USB, the UARTs stay free for the three RS485 buses
 
 api:
   encryption:
@@ -96,6 +102,8 @@ packages:
       - packages/f1f2_trio.yaml         # TRIO values: outdoor water sensors, thermo demand, real mode, limits
       - packages/f1f2_fsv_passive.yaml  # FSV the TRIO broadcasts itself (no READ requests)
       - packages/f1f2_diagnostics.yaml  # undecoded PDUs + bus sniffer
+      # A26 panel bus T+ / T- (port C): passive Modbus listener for the map (POLL / WRITE / CHG lines in the log)
+      - packages/zone_listen.yaml
 
 # The isolated RS485 unit switches the direction itself: no DE pin on the zone bus
 uart:

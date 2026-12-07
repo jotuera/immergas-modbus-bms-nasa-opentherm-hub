@@ -143,6 +143,10 @@ Never broadcast - the component reads them at boot (+30 s) and every `poll_inter
 | 1042 | `0x4251` | Room temp min (heating) | temp | °C |  |
 | 1051 | `0x4252` | DHW tank max | temp | °C |  |
 | 1052 | `0x4253` | DHW tank min | temp | °C |  |
+| 1061 | `0x431E` | Water out hysteresis (heating) | temp | K | untested (1.14.0, `f1f2_trio_fsv`) |
+| 1062 | `0x431F` | Water out hysteresis (cooling) | temp | K | untested (1.14.0, `f1f2_trio_fsv`) |
+| 1063 | `0x4320` | Room temp hysteresis (heating) | temp | K | untested (1.14.0, `f1f2_trio_fsv`) |
+| 1064 | `0x4321` | Room temp hysteresis (cooling) | temp | K | untested (1.14.0, `f1f2_trio_fsv`) |
 | 2011 | `0x4254` | Heating water law - outdoor temp point 1 | temp | °C |  |
 | 2012 | `0x4255` | Heating water law - outdoor temp point 2 | temp | °C |  |
 | 2021 | `0x4256` | Heating WL1 - water out point 1 | temp | °C |  |
@@ -248,7 +252,7 @@ A26 panel, an external meter on the outdoor unit and Samsung's `NASA.ptc`. Since
 | `0x0411`–`0x0414` | indoor | `cooling_upper_limit` … `heating_lower_limit` | temperature limits | raw, high word ×0.1 | °C | 30 / 5 / 55 / 15 °C on the TRIO. The `raw_041x` keys stay. |
 | `0x82B6` | outdoor | `freq_request_82b6` | Compressor Frequency Request 82B6 | raw | Hz | *candidate* – follows `0x8236` (R² 0.994), can read 60 with a 58 Hz limit. On a rise it moves with `0x8236`; on a fall it waits until the real frequency `0x8238` has reached the new order (33–54 s). |
 | `0x82DB` | outdoor | `phase_current_82db` | 82DB Phase Current RAW | raw | | *unknown* – `VAR_OUT_PHASE_CURRENT`, but held 11 for 11 min while the mains current fell 11.4 → 7.5 A. (DHW); under power reduction it fell 7 → 4 with the compressor 58 → 16 Hz, so not a peak value. |
-| `0x22F7` | indoor | `raw_22f7` | Indoor PDU 22F7 RAW | raw | | *unknown* (1.13.0) – 0 in every capture except Silent Mode: 0 → 1 → 3 → 2 → 1 → 0, steps ~160 s apart. The outdoor `0x22F7` stays 10. |
+| `0x22F7` | indoor | `raw_22f7` | Indoor PDU 22F7 RAW | raw | | *unknown* (1.13.0) – 0 in every capture except Silent Mode: 0 → 1 → 3 → 2 → 1 → 0, steps ~160 s apart. The outdoor `0x22F7` stays 10. Longer captures (1.14.0): values 0–3 and 0 ↔ 1 also with Silent Mode off – not a Silent Mode flag. |
 | `0x4028` | indoor | `thermo_demand` (binary) | Thermo Demand (4028) | | | `ENUM_IN_STATE_THERMO` = `0x440E` bit 1. Bit 0 follows zone power `0x4000` and comes ~20 s earlier at a start (`0x0401` → `0x0403`), so *Indoor Unit Demand* and *Thermo Demand* are not the same. Bit 10 is always set. |
 | `0x4046` | indoor | `silent_mode` (binary) | Silent Mode (4046) | | | `ENUM_IN_SILENCE` (1.13.0), 0 / 1, every ~2 s while on. |
 
@@ -284,6 +288,26 @@ A26 panel, an external meter on the outdoor unit and Samsung's `NASA.ptc`. Since
 - **Candidates:** `0x8248` (*Start sequence*) runs 6 → 3 → 0 → 1 → 2 → 6 in ~4.5 min at every start and matches the A26
   *System State*. Changing with the operation but not decoded: `0x402A` (≈ thermo demand, 1 min later), `0x4059`,
   `0x22FD`, `0x8032`, `0x8033`, `0x805E`, `0x82DD`.
+- **Active READs (1.14.0 docs; December 2026, 532 READs, one retry, no bad frames, no writes):**
+  - MIM rotary switch at **0** on the TRIO (indoor 20.00.00); the MAGIS needs 1 (20.00.01).
+  - "Not available" in standby and heating: `0x42E8`, `0x42E9`, `0x42D4`, `0x42D6`–`0x42D9` = `0xFFFF`; `0x4426`,
+    `0x4427`, `0x4423`, `0x4424` = `0xFFFFFFFF`; `0x803B` = `0xFF` (indoor and outdoor). Constant: `0x4089` and `0x40C4` = 0,
+    `0x440A` = 1. Outdoor running-hour counters `0x8401` / `0x8404` / `0x8405` / `0x8408` / `0x8409` = 0. Only `0x8414`
+    counts (494.359 → 500.642 kWh in one evening).
+  - FSVs: 25 full polls (standby, heating, power reduction 10 / 50 %, Silent Mode, pump ΔT 5 → 6 °C, water setpoint
+    30 → 35 °C, defrosts) – **no FSV changed**. "Not available": 2093, 3046, 3081–3083, 4061, 5022, 5023, 5081–5083,
+    5091–5094. FSV 4052 stayed 5.0 K with the A26 pump ΔT at 6 °C; FSV 5041–5043, 5051 and `0x42F1` (65535) did not move
+    under power reduction or Silent Mode.
+  - Water setpoint 30 → 35 °C on the A26: `0x4247` and `0x4202` → 35 °C (equal in all 155 broadcasts), `0x4201` stays
+    30 °C, `0x4248` = 0, `0x4211` / `0x4212` unchanged. So `0x4247` is the active setpoint on a TRIO.
+  - **A26 "heat pump power" %** = floor((f − 10) × 100 / 48) of the compressor frequency – 12 / 39 / 54 % at
+    16 / 29 / 36 Hz. *Candidate* sensor *Heat pump power (A26 formula, candidate)* in `f1f2_trio`.
+  - Defrost (5 cycles): `0x8001` goes to 5 during defrost, then 1 and 2; `0x8061` stages 0–7; `0x8247` steps 0–10;
+    `0x824B` / `0x824C` reset; the frequency limit `0x8239` rises to 95 Hz even with Silent Mode on (`0x4046` stays 1).
+  - `0x82B6` reached 60 Hz; `0x22FD` also showed 4; `0x402A` stays 1 through long space heating, so it is not a DHW flag.
+- **FSV info `0x4612`** (1.14.0, `f1f2_trio_fsv`, button *FSV info - read*): a structure READ to the indoor unit with
+  the FSV number (2 bytes) + 13 zero bytes. The answer is `FSV(2) 01 type(1) 01 min(2) max(2) value(2) 01 00 00 00`,
+  signed big-endian, raw (scale per FSV, e.g. 0.1). Logged and shown in *FSV info - last answer*.
 
 ## Not present on a Magis Combo
 

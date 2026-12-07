@@ -176,6 +176,10 @@ fsv:
   1042: Min. izbová teplota (kúrenie)
   1051: Max. teplota zásobníka TÚV
   1052: Min. teplota zásobníka TÚV
+  1061: Hysterézia teploty vody (kúrenie)
+  1062: Hysterézia teploty vody (chladenie)
+  1063: Hysterézia izbovej teploty (kúrenie)
+  1064: Hysterézia izbovej teploty (chladenie)
   2011: Vykurovacia krivka - vonkajšia teplota, bod 1
   2012: Vykurovacia krivka - vonkajšia teplota, bod 2
   2021: Vykurovacia krivka WL1 - teplota vody, bod 1

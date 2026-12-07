@@ -13,6 +13,11 @@ fsv:
   1042: {pdu: 0x4251, dec: temp, unit: "°C"}
   1051: {pdu: 0x4252, dec: temp, unit: "°C"}
   1052: {pdu: 0x4253, dec: temp, unit: "°C"}
+  # 1.14.0: hysteresis settings (0.1 K) from NASA_Interpreter, issue #8 - untested; package f1f2_trio_fsv only
+  1061: {pdu: 0x431E, dec: temp, unit: "K"}
+  1062: {pdu: 0x431F, dec: temp, unit: "K"}
+  1063: {pdu: 0x4320, dec: temp, unit: "K"}
+  1064: {pdu: 0x4321, dec: temp, unit: "K"}
   2011: {pdu: 0x4254, dec: temp, unit: "°C"}
   2012: {pdu: 0x4255, dec: temp, unit: "°C"}
   2021: {pdu: 0x4256, dec: temp, unit: "°C"}

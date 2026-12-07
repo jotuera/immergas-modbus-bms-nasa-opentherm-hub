@@ -177,6 +177,10 @@ fsv:
   1042: Room temp min (heating)
   1051: DHW tank max
   1052: DHW tank min
+  1061: Water out hysteresis (heating)
+  1062: Water out hysteresis (cooling)
+  1063: Room temp hysteresis (heating)
+  1064: Room temp hysteresis (cooling)
   2011: Heating water law - outdoor temp point 1
   2012: Heating water law - outdoor temp point 2
   2021: Heating WL1 - water out point 1

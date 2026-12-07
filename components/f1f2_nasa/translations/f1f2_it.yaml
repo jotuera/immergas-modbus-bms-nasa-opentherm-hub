@@ -176,6 +176,10 @@ fsv:
   1042: Temp. ambiente min (riscaldamento)
   1051: Temp. max bollitore ACS
   1052: Temp. min bollitore ACS
+  1061: Isteresi temp. acqua (riscaldamento)
+  1062: Isteresi temp. acqua (raffrescamento)
+  1063: Isteresi temp. ambiente (riscaldamento)
+  1064: Isteresi temp. ambiente (raffrescamento)
   2011: Curva climatica riscaldamento - temp. esterna punto 1
   2012: Curva climatica riscaldamento - temp. esterna punto 2
   2021: Riscaldamento WL1 - temp. mandata punto 1

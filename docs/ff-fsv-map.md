@@ -24,6 +24,8 @@ Full map of **all 94 FSV installer settings** from the Samsung NASA bus (F1/F2) 
 
 ## Full map (all 94)
 
+Since 1.14.0 the catalog also has FSV 1061–1064 (hysteresis, `0x431E`–`0x4321`, 0.1 K) – untested, package `f1f2_trio_fsv` only.
+
 | FSV | Code | Name | Group | Unit | Range | Status | Reason |
 |---|---|---|---|---|---|---|---|
 | 1011 | 0x424A | Water out max (cooling) | 1xxx Temperature limits | °C | 18…25 (step 1) | 🔇 Disabled — inactive | temperature limit: ignored by Immergas (own setpoint; tests 1031/1032) |

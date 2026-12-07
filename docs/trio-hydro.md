@@ -23,7 +23,7 @@ From the Immergas manuals *TRIO HYDRO 5-8-12*, *TRIO HYDRO sistema HYBRID 5-8-12
 | Outdoor unit UE HYDRO HP ↔ outdoor-unit interface board (A22) | **Samsung NASA, F1 / F2** | terminals F1 / F2, keys K1–K4 with a 7-segment display (Tx / Rx), errors 101 / 201 / 202 / 203 – a Samsung EHS monoblock | `f1f2_` packages, listen first (as on the MAGIS PRO / COMBO V2) |
 | Indoor unit ↔ boiler (HYBRID only) | **OpenTherm**, boiler terminals 41 – 44 | "Comunicazione OT con caldaia" | `ot_` packages as a **gateway**: the indoor unit stays the master, the hub sits in between |
 | Indoor unit ↔ zone devices (zone panel, T / H sensor, Dominus V2) – **D+ / D- / GND, X102** | **Modbus RTU, 9600 8E1**, indoor unit = master | zone panel address **41** (zone 1) / **42** (zone 2), T / H sensors 131 / 132 | hypothesis: the same zone panel protocol (0x29) the hub emulates on the MAGIS D+ / D- (`dd_` packages) |
-| Indoor unit ↔ A26 remote panel – **T+ / T-, X105** (+Vdc / GND supply the A26) | Modbus RTU (assumed) | the indoor board reports itself as a MAGIS PRO V2 (*Modello PdC* = Pro 9 V2, software 8.11), where T- / T+ is the BMS port (9600 8N2) | the A26 is probably the master: **listen only** (`zone_listen`), no `tt_` master next to it |
+| Indoor unit ↔ A26 remote panel – **T+ / T-, X105** (+Vdc / GND supply the A26) | **Modbus RTU, 19200 8E1**, A26 = slave 21 (confirmed by a tester, issue #8) | the indoor board reports itself as a MAGIS PRO V2 (*Modello PdC* = Pro 9 V2, software 8.11), where T- / T+ is the BMS port (9600 8N2) | the A26 is probably the master: **listen only** (`zone_listen`), no `tt_` master next to it |
 | Interface board A22 ↔ main board | Modbus RS485, internal | error 111 "Errore di comunicazione MODBUS" | not used |
 
 The indoor unit also has the parameter *Definizione impianto → Supervisione impianto = NO / Domin / BMS*. The manuals
@@ -53,19 +53,19 @@ The TRIO HYDRO indoor unit is the OpenTherm master towards the boiler, the hub s
 its own mains supply, so the Slave shield does not have to power it. The `ot_3v3_supply` package is **not** used here –
 G1 is taken by the zone bus and the regulator gives the 3.3 V. Shields and pins: [OpenTherm boilers](opentherm-hub.md#hardware).
 
-**ELECTRIC** (no boiler) – no OpenTherm, so no shields and no regulator: the AtomS3 Lite with the PortABC and two
+**ELECTRIC** (no boiler) – no OpenTherm, so no shields and no regulator: the AtomS3 Lite with the PortABC and three
 M5Stack Isolated RS485 Units on Grove cables, the ports as in the MAGIS PRO / COMBO V2 hub – **port A** zone bus
-(RX G39, TX G38, 120 Ω across A-B), **port B** F1/F2 (RX G8, TX G7), port C free. F1/F2 alone needs only the Grove AtomS3 socket, no
+(RX G39, TX G38, 120 Ω across A-B), **port B** F1/F2 (RX G8, TX G7), **port C** the A26 panel bus T+ / T- (X105, RX G6 only, listen only, no resistor; `zone_listen` 19200 8E1). F1/F2 alone needs only the Grove AtomS3 socket, no
 PortABC.
 
-<img src="images/en/trio-hydro-electric-wiring.svg" alt="TRIO HYDRO ELECTRIC: the hub on F1/F2 and the zone bus" width="100%">
+<img src="images/en/trio-hydro-electric-wiring.svg" alt="TRIO HYDRO ELECTRIC: the hub on the zone bus, F1/F2 and the A26 bus" width="100%">
 
 ## Configuration
 
 | Version | Configuration file |
 |---|---|
 | **First test** – F1/F2 only, listen only, no PortABC (ELECTRIC and HYBRID) | [`examples/immergas-trio-hydro-f1f2-listen.yaml`](../examples/immergas-trio-hydro-f1f2-listen.yaml) ([open on GitHub](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-f1f2-listen.yaml) · [download (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-f1f2-listen.yaml)) |
-| **A26 panel bus (T+ / T-), listen only** – PortABC, RS485 unit on port C, no TX pin (also for D+ / D- with `zl_parity: EVEN`) | [`examples/immergas-trio-hydro-zone-listen.yaml`](../examples/immergas-trio-hydro-zone-listen.yaml) ([open on GitHub](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-zone-listen.yaml) · [download (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-zone-listen.yaml)) |
+| **A26 panel bus (T+ / T-), listen only** – PortABC, RS485 unit on port C, no TX pin (19200 8E1; for D+ / D- set `zl_baud_rate: "9600"`) | [`examples/immergas-trio-hydro-zone-listen.yaml`](../examples/immergas-trio-hydro-zone-listen.yaml) ([open on GitHub](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-zone-listen.yaml) · [download (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-zone-listen.yaml)) |
 | **HYBRID** – OpenTherm gateway + F1/F2 + zone bus | [`examples/immergas-trio-hydro.yaml`](../examples/immergas-trio-hydro.yaml) ([open on GitHub](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro.yaml) · [download (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro.yaml)) |
 | **ELECTRIC** – F1/F2 + zone bus | [`examples/immergas-trio-hydro-electric.yaml`](../examples/immergas-trio-hydro-electric.yaml) ([open on GitHub](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-electric.yaml) · [download (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-electric.yaml)) |
 
@@ -94,7 +94,7 @@ on the MAGIS, with these differences (details in the [F1/F2 PDU map](ff-nasa-pdu
   in DHW mode. A DHW cycle shows on F1 / F2 only as the water target (`0x4247`) going up to the DHW setpoint.
 - **Samsung MIM board** (the small board with the 2-digit display): on a MAGIS it stayed silent on F1 / F2 with its
   rotary switch at 0 and started at 1 (indoor address 20.00.01, read only at power-up). The TRIO in issue #8 talks
-  at 20.00.00. If F1 / F2 stays silent and only the red LED is on, check the rotary switch.
+  at 20.00.00 with the switch at 0. If F1 / F2 stays silent and only the red LED is on, check the rotary switch.
 - **Outdoor current** (`0x8217`) is the compressor current, about half of the mains current; the power values are
   one-minute sums, about 50 s behind a meter.
 - **Silent Mode and heat pump power reduction (A26) are two functions:** Silent Mode = `0x4046` (*Silent Mode*, since
@@ -102,6 +102,16 @@ on the MAGIS, with these differences (details in the [F1/F2 PDU map](ff-nasa-pdu
   30 % and in 10 % steps, and the change reaches F1 / F2 up to ~3 min later. On a TRIO the MAGIS entity names mean:
   *Night function (U11) active* = power reduction on, *Night capacity limit* = its percentage, *Compressor night limit (U11)* =
   power reduction enabled (also at 100 %).
+- **Active READs (December 2026, 532 READs, one retry, no errors):** flow, thermal power / energy, pump, flow switch and
+  running-hour counters answer "not available" or a constant, as on the MAGIS; only `0x8414` (electrical energy) is
+  real. No FSV changes whatever is set on the A26 (pump ΔT 5 → 6 °C left FSV 4052 at 5.0), 15 FSVs answer "not
+  available". The active water setpoint is `0x4247` (`0x4202` follows it), not `0x4201`.
+- **Heat pump power on the A26** (1.14.0, candidate): *Heat pump power (A26 formula, candidate)* in `f1f2_trio` =
+  floor((f − 10) × 100 / 48) of the compressor frequency – it matched 12 / 39 / 54 % at 16 / 29 / 36 Hz.
+- **Optional package `f1f2_trio_fsv`** (1.14.0, sends READs – needs `f1f2_transmit: "true"` and the NASA connection +
+  Emulate EHS panel switches): FSV 4013, 5011–5019 and the untested hysteresis settings 1061–1064, plus *FSV info*:
+  reads any FSV by its number with `0x4612` (value, range and type to the log and *FSV info - last answer*). Not
+  together with `f1f2_fsv`; together with `f1f2_fsv_passive` is fine.
 
 ## What a tester would do
 
@@ -116,9 +126,10 @@ on the MAGIS, with these differences (details in the [F1/F2 PDU map](ff-nasa-pdu
    *A26 panel bus (T+ / T-), listen only* above – package `zone_listen`, the UART has no TX pin. It finds the frames
    by their Modbus CRC and logs each poll once (`POLL`), every write (`WRITE`) and every changed register (`CHG`) with
    the slave address.
-   - T+ / T-: `zl_parity: NONE` (the default in the example); D+ / D-: `zl_parity: EVEN`.
+   - T+ / T- on a TRIO: 19200 8E1, A26 = slave 21 (the default in the example, confirmed in issue #8); D+ / D-:
+     `zl_baud_rate: "9600"`.
    - *Valid frames* grows and *Junk bytes* stays near 0 = the right settings. Otherwise swap A / B, then try the
-     other parity, then `zl_baud_rate: "19200"`.
+     other baud rate, then `zl_parity: NONE`.
    - Leave it ~30 min untouched, press *Dump register table*, then change one thing at a time on the A26 and note
      the time.
    - F1 / F2 already on port B of the same AtomS3: add `packages/zone_listen.yaml` to that configuration instead.

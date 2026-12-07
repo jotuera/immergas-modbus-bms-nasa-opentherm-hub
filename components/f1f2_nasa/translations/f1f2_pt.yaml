@@ -176,6 +176,10 @@ fsv:
   1042: Temp. ambiente mín. (aquecimento)
   1051: Temp. máx. do depósito AQS
   1052: Temp. mín. do depósito AQS
+  1061: Histerese temp. água (aquecimento)
+  1062: Histerese temp. água (arrefecimento)
+  1063: Histerese temp. ambiente (aquecimento)
+  1064: Histerese temp. ambiente (arrefecimento)
   2011: Curva de aquecimento - temp. exterior ponto 1
   2012: Curva de aquecimento - temp. exterior ponto 2
   2021: Aquecimento WL1 - temp. de ida ponto 1

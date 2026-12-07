@@ -176,6 +176,10 @@ fsv:
   1042: Temp. ambiente mín. (calefacción)
   1051: Temp. máx. del depósito ACS
   1052: Temp. mín. del depósito ACS
+  1061: Histéresis temp. agua (calefacción)
+  1062: Histéresis temp. agua (refrigeración)
+  1063: Histéresis temp. ambiente (calefacción)
+  1064: Histéresis temp. ambiente (refrigeración)
   2011: Curva de calefacción - temp. exterior punto 1
   2012: Curva de calefacción - temp. exterior punto 2
   2021: Curva de calefacción WL1 - temp. de agua punto 1

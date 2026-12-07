@@ -173,6 +173,10 @@ fsv:
   1042: Szobahőmérséklet min. (fűtés)
   1051: HMV tároló max.
   1052: HMV tároló min.
+  1061: Vízhőmérséklet hiszterézis (fűtés)
+  1062: Vízhőmérséklet hiszterézis (hűtés)
+  1063: Szobahőmérséklet hiszterézis (fűtés)
+  1064: Szobahőmérséklet hiszterézis (hűtés)
   2011: Fűtési görbe - külső hőmérséklet 1. pont
   2012: Fűtési görbe - külső hőmérséklet 2. pont
   2021: Fűtési görbe WL1 - kimenő víz 1. pont

@@ -143,6 +143,10 @@ Nigdy nie są rozgłaszane - komponent odczytuje je przy starcie (+30 s) i co `p
 | 1042 | `0x4251` | Min. temp. pomieszczenia (ogrzewanie) | temp | °C |  |
 | 1051 | `0x4252` | Maks. temp. zbiornika CWU | temp | °C |  |
 | 1052 | `0x4253` | Min. temp. zbiornika CWU | temp | °C |  |
+| 1061 | `0x431E` | Histereza temp. wody (grzanie) | temp | K | niesprawdzony (1.14.0, `f1f2_trio_fsv`) |
+| 1062 | `0x431F` | Histereza temp. wody (chłodzenie) | temp | K | niesprawdzony (1.14.0, `f1f2_trio_fsv`) |
+| 1063 | `0x4320` | Histereza temp. pokojowej (grzanie) | temp | K | niesprawdzony (1.14.0, `f1f2_trio_fsv`) |
+| 1064 | `0x4321` | Histereza temp. pokojowej (chłodzenie) | temp | K | niesprawdzony (1.14.0, `f1f2_trio_fsv`) |
 | 2011 | `0x4254` | Krzywa grzania - temp. zewn. pkt 1 | temp | °C |  |
 | 2012 | `0x4255` | Krzywa grzania - temp. zewn. pkt 2 | temp | °C |  |
 | 2021 | `0x4256` | Krzywa grzania WL1 - woda wyj. pkt 1 | temp | °C |  |
@@ -248,7 +252,7 @@ ramki porównane z panelem A26, zewnętrznym licznikiem jednostki zewnętrznej i
 | `0x0411`–`0x0414` | indoor | `cooling_upper_limit` … `heating_lower_limit` | limity temperatur | raw, starsze słowo ×0,1 | °C | W TRIO 30 / 5 / 55 / 15 °C. Klucze `raw_041x` zostają. |
 | `0x82B6` | outdoor | `freq_request_82b6` | Compressor Frequency Request 82B6 | raw | Hz | *kandydat* – idzie za `0x8236` (R² 0,994), potrafi pokazać 60 przy limicie 58 Hz. Przy wzroście idzie razem z `0x8236`; przy spadku czeka, aż rzeczywista częstotliwość `0x8238` dojdzie do nowego zadania (33–54 s). |
 | `0x82DB` | outdoor | `phase_current_82db` | 82DB Phase Current RAW | raw | | *nieznany* – `VAR_OUT_PHASE_CURRENT`, ale trzymał 11 przez 11 min, gdy prąd z sieci spadał 11,4 → 7,5 A. (CWU); przy ograniczeniu mocy spadł 7 → 4 razem ze sprężarką 58 → 16 Hz, więc to nie wartość szczytowa. |
-| `0x22F7` | indoor | `raw_22f7` | Indoor PDU 22F7 RAW | raw | | *nieznany* (1.13.0) – 0 we wszystkich nagraniach poza trybem cichym: 0 → 1 → 3 → 2 → 1 → 0, kroki co ~160 s. `0x22F7` jednostki zewnętrznej stoi na 10. |
+| `0x22F7` | indoor | `raw_22f7` | Indoor PDU 22F7 RAW | raw | | *nieznany* (1.13.0) – 0 we wszystkich nagraniach poza trybem cichym: 0 → 1 → 3 → 2 → 1 → 0, kroki co ~160 s. `0x22F7` jednostki zewnętrznej stoi na 10. Dłuższe nagrania (1.14.0): wartości 0–3 i 0 ↔ 1 także bez trybu cichego – to nie flaga trybu cichego. |
 | `0x4028` | indoor | `thermo_demand` (binarny) | Thermo Demand (4028) | | | `ENUM_IN_STATE_THERMO` = bit 1 `0x440E`. Bit 0 idzie za zasilaniem strefy `0x4000` i przy starcie pojawia się ~20 s wcześniej (`0x0401` → `0x0403`), więc *Żądanie pracy jednostki wewnętrznej* i *Zapotrzebowanie Thermo* to nie to samo. Bit 10 jest zawsze ustawiony. |
 | `0x4046` | indoor | `silent_mode` (binarny) | Silent Mode (4046) | | | `ENUM_IN_SILENCE` (1.13.0), 0 / 1, co ~2 s, gdy włączony. |
 
@@ -284,6 +288,27 @@ ramki porównane z panelem A26, zewnętrznym licznikiem jednostki zewnętrznej i
 - **Kandydaci:** `0x8248` (*Sekwencja startu*) przy każdym starcie przechodzi 6 → 3 → 0 → 1 → 2 → 6 w ~4,5 min i zgadza
   się z *System State* na A26. Zmieniają się z pracą, ale nie są zdekodowane: `0x402A` (≈ zapotrzebowanie Thermo, minutę
   później), `0x4059`, `0x22FD`, `0x8032`, `0x8033`, `0x805E`, `0x82DD`.
+- **Aktywne odczyty (opis 1.14.0; grudzień 2026, 532 zapytania READ, jedno powtórzenie, bez złych ramek, bez zapisów):**
+  - Przełącznik obrotowy MIM w TRIO stoi na **0** (jedn. wewn. 20.00.00); MAGIS potrzebuje 1 (20.00.01).
+  - „Niedostępne” w czuwaniu i przy grzaniu: `0x42E8`, `0x42E9`, `0x42D4`, `0x42D6`–`0x42D9` = `0xFFFF`; `0x4426`,
+    `0x4427`, `0x4423`, `0x4424` = `0xFFFFFFFF`; `0x803B` = `0xFF` (jedn. wewn. i zewn.). Stałe: `0x4089` i `0x40C4` = 0,
+    `0x440A` = 1. Liczniki godzin jednostki zewnętrznej `0x8401` / `0x8404` / `0x8405` / `0x8408` / `0x8409` = 0. Liczy tylko
+    `0x8414` (494,359 → 500,642 kWh w jeden wieczór).
+  - FSV: 25 pełnych odczytów (czuwanie, grzanie, ograniczenie mocy 10 / 50 %, tryb cichy, ΔT pompy 5 → 6 °C, nastawa wody
+    30 → 35 °C, odszraniania) – **żaden FSV się nie zmienił**. „Niedostępne”: 2093, 3046, 3081–3083, 4061, 5022, 5023,
+    5081–5083, 5091–5094. FSV 4052 został na 5,0 K przy ΔT pompy 6 °C na A26; FSV 5041–5043, 5051 i `0x42F1` (65535) nie
+    drgnęły przy ograniczeniu mocy ani w trybie cichym.
+  - Nastawa wody 30 → 35 °C na A26: `0x4247` i `0x4202` → 35 °C (równe we wszystkich 155 rozgłoszeniach), `0x4201` zostaje
+    30 °C, `0x4248` = 0, `0x4211` / `0x4212` bez zmian. W TRIO aktywną nastawą jest więc `0x4247`.
+  - **„Moc pompy ciepła” % na A26** = floor((f − 10) × 100 / 48) z częstotliwości sprężarki – 12 / 39 / 54 % przy
+    16 / 29 / 36 Hz. Czujnik *kandydat* *Moc pompy ciepła (wzór A26, kandydat)* w `f1f2_trio`.
+  - Odszranianie (5 cykli): `0x8001` w czasie odszraniania idzie na 5, potem 1 i 2; `0x8061` etapy 0–7; `0x8247` kroki
+    0–10; `0x824B` / `0x824C` się zerują; limit częstotliwości `0x8239` rośnie do 95 Hz nawet w trybie cichym (`0x4046`
+    zostaje 1).
+  - `0x82B6` doszedł do 60 Hz; `0x22FD` pokazał też 4; `0x402A` stoi na 1 przez całe długie grzanie, więc to nie flaga CWU.
+- **FSV info `0x4612`** (1.14.0, `f1f2_trio_fsv`, przycisk *FSV info - odczytaj*): READ struktury do jednostki
+  wewnętrznej z numerem FSV (2 bajty) + 13 bajtów zerowych. Odpowiedź to `FSV(2) 01 typ(1) 01 min(2) max(2) wartość(2) 01 00 00 00`,
+  ze znakiem, big-endian, surowo (skala zależy od FSV, np. 0,1). Trafia do logu i do *FSV info - ostatnia odpowiedź*.
 
 ## Nieobecne w Magisie Combo
 

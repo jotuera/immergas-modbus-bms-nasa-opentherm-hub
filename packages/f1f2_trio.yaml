@@ -1,7 +1,7 @@
 # Immergas TRIO HYDRO F1/F2 (Samsung NASA) - package "f1f2_trio"
 # Values a TRIO HYDRO broadcasts on F1 / F2 that a MAGIS PRO / COMBO V2 does not (first checked on a TRIO HYDRO
 # HYBRID 8, issue #8): the water side of the outdoor unit (every ~11 s instead of ~40 s), the thermo demand, the real
-# operation mode, the water law target, the indoor unit's temperature limits, Silent Mode (1.13.0) and candidates. Needs f1f2_core;
+# operation mode, the water law target, the indoor unit's temperature limits, Silent Mode (1.13.0), the A26 power % (1.14.0) and candidates. Needs f1f2_core;
 # listen only is enough. On a MAGIS the outdoor water sensors stay unknown (65036).
 # Part of jotuera/immergas-modbus-bms-nasa-opentherm-hub (PolyForm Noncommercial 1.0.0). Loaded by the main YAML through `packages:`.
 # File, id and substitution names start with f1f2_ so this repo can be combined with the D+/D- and T-/T+
@@ -32,6 +32,22 @@ sensor:
     update_interval: 10s
     lambda: |-
       return id(f1f2_odu_water_out).state - id(f1f2_odu_water_in).state;
+  # 1.14.0, CANDIDATE (issue #8): the "heat pump power" % on the A26 matched floor((f - 10) * 100 / (58 - 10)) at
+  # 16 / 29 / 36 Hz (12 / 39 / 54 %). 10 and 58 Hz are the references seen on one TRIO HYDRO HYBRID 8 - not confirmed.
+  - platform: template
+    id: f1f2_hp_power_a26
+    name: "${f1f2_name_prefix}${n_f1f2_hp_power_a26}"
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+    icon: mdi:percent
+    update_interval: 10s
+    lambda: |-
+      const float f = id(f1f2_compressor_frequency).state;
+      if (std::isnan(f)) return NAN;
+      if (f <= 10.0f) return 0.0f;
+      const float p = floorf((f - 10.0f) * 100.0f / 48.0f);
+      return p > 100.0f ? 100.0f : p;
 
 binary_sensor:
   - {platform: f1f2_nasa, key: thermo_demand, id: f1f2_thermo_demand}

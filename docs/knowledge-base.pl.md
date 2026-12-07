@@ -148,7 +148,7 @@ examples/immergas-hub.yaml
     │                    tt_installer, tt_computed, tt_gas, tt_diagnostics        (tt_scanner opcjonalnie)
     ├── F1/F2            f1f2_core, f1f2_indoor, f1f2_outdoor, f1f2_info, f1f2_computed, f1f2_diagnostics,
     │                    f1f2_control, f1f2_outing_targets                        (f1f2_fsv, f1f2_ehs_extra opcjonalnie)
-    │                    TRIO HYDRO: f1f2_trio, f1f2_fsv_passive (zamiast f1f2_fsv)
+    │                    TRIO HYDRO: f1f2_trio, f1f2_fsv_passive (zamiast f1f2_fsv), opc. f1f2_trio_fsv
     ├── magistrala stref zone_listen (bierny podsłuch Modbus RTU, bez pinu TX; TRIO HYDRO T+ / T- (A26) i D+ / D-)
     └── hub              hub_diagnostics, hub_combined, hub_boiler_params, hw_atoms3_portabc
                          (hub_analytics, hub_busmap opcjonalnie)
@@ -530,7 +530,7 @@ Kocioł nie raportuje zużycia gazu, więc pakiet `tt_gas` liczy **czas pracy ko
 ### 7.1 Fakty o magistrali
 
 - **9600 8E1**, protokół **Samsung NASA**: broadcasty urządzeń + zapytania/odpowiedzi.
-- **Przełącznik obrotowy na MIM-B19N musi stać na 1** (fabrycznie 0, wtedy płytka milczy).
+- **Przełącznik obrotowy na MIM-B19N musi stać na 1** (fabrycznie 0, wtedy płytka milczy). Dotyczy MAGIS: TRIO HYDRO nadaje przy 0 (jedn. wewn. 20.00.00).
 
 | Adres | Urządzenie |
 |---|---|

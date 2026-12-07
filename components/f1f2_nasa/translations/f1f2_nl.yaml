@@ -176,6 +176,10 @@ fsv:
   1042: Min. kamertemp. (verwarmen)
   1051: Max. temp. SWW-boiler
   1052: Min. temp. SWW-boiler
+  1061: Hysterese watertemp. (verwarmen)
+  1062: Hysterese watertemp. (koelen)
+  1063: Hysterese kamertemp. (verwarmen)
+  1064: Hysterese kamertemp. (koelen)
   2011: Stooklijn verwarmen - buitentemp. punt 1
   2012: Stooklijn verwarmen - buitentemp. punt 2
   2021: Stooklijn verwarmen WL1 - watertemp. punt 1

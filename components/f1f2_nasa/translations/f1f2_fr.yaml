@@ -176,6 +176,10 @@ fsv:
   1042: Température ambiante min (chauffage)
   1051: Ballon ECS max
   1052: Ballon ECS min
+  1061: Hystérésis temp. eau (chauffage)
+  1062: Hystérésis temp. eau (refroidissement)
+  1063: Hystérésis temp. ambiante (chauffage)
+  1064: Hystérésis temp. ambiante (refroidissement)
   2011: Loi d'eau chauffage - point 1 de température extérieure
   2012: Loi d'eau chauffage - point 2 de température extérieure
   2021: Chauffage WL1 - point 1 d'eau en sortie

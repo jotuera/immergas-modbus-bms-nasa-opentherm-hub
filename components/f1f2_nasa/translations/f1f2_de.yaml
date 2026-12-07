@@ -176,6 +176,10 @@ fsv:
   1042: Min. Raumtemperatur (Heizen)
   1051: Max. Warmwasserspeichertemperatur
   1052: Min. Warmwasserspeichertemperatur
+  1061: Hysterese Vorlauftemp. (Heizen)
+  1062: Hysterese Vorlauftemp. (Kühlen)
+  1063: Hysterese Raumtemp. (Heizen)
+  1064: Hysterese Raumtemp. (Kühlen)
   2011: Heizkurve - Außentemperatur Punkt 1
   2012: Heizkurve - Außentemperatur Punkt 2
   2021: Heizkurve WL1 - Vorlauftemperatur Punkt 1

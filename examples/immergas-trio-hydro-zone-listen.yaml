@@ -1,13 +1,13 @@
 # Immergas TRIO HYDRO - A26 panel bus (T+ / T-), listen only: map the Immergas side
 # One AtomS3 Lite on the ATOMIC PortABC and one M5Stack Isolated RS485 Unit on Port C, in parallel on T+ / T- (terminal
-# block X105) between the indoor unit and the A26 remote panel. The TRIO indoor board reports itself as a MAGIS PRO V2,
-# where T- / T+ is the BMS port (Modbus RTU 9600 8N2; read as 8N1) - so the A26 is probably the master there.
+# block X105) between the indoor unit and the A26 remote panel. On a TRIO HYDRO this bus runs Modbus RTU 19200 8E1 and
+# the A26 answers as slave 21 (confirmed by a tester, issue #8) - unlike the MAGIS BMS port on T- / T+ (9600 8N2).
 # Wiring: Port C -> Isolated RS485 Unit (RX G6) -> T+ / T- (T- -> A, T+ -> B as on the MAGIS), no resistor, separate
 #   USB supply; leave +Vdc / GND (the A26 supply) alone. The UART has no TX pin - the hub cannot send on this bus.
-# The zone bus D+ / D- (X102: Dominus V2, zone panels, Modbus T/H sensors) is 8E1: use the same file with zl_parity EVEN.
+# The zone bus D+ / D- (X102: Dominus V2, zone panels, Modbus T/H sensors) is 9600 8E1: same file, zl_baud_rate "9600".
 #   F1 / F2 already on Port B of the same AtomS3? Add packages/zone_listen.yaml to that config instead of flashing this.
-# If "Immergas ZL - Valid frames" stays 0 while "Junk bytes" grows: swap A / B first, then try zl_parity EVEN, then
-#   zl_baud_rate 19200. Valid frames and almost no junk bytes = the right settings.
+# If "Immergas ZL - Valid frames" stays 0 while "Junk bytes" grows: swap A / B first, then try zl_baud_rate "9600",
+#   then zl_parity NONE. Valid frames and almost no junk bytes = the right settings.
 # Collecting: leave it running ~30 min untouched (polls and registers), press "Dump register table", then make ONE
 # change at a time on the A26 (mode, zone setpoint, DHW setpoint, power reduction, Silent Mode) and write down the exact
 # time - the log shows which register changed ("CHG" / "WRITE" lines). See docs/trio-hydro.md.
@@ -18,9 +18,9 @@ substitutions:
   friendly_name: Immergas TRIO HYDRO A26 bus
 
   zl_uart_rx_pin: GPIO6         # Port C (white wire = RX)
-  zl_baud_rate: "9600"
-  zl_parity: NONE               # T+ / T- (A26); EVEN for D+ / D-
-  zl_stop_bits: "1"             # the board sends 8N2, 1 stop bit reads it fine
+  zl_baud_rate: "19200"         # T+ / T- (A26) on a TRIO HYDRO: 19200 8E1, A26 = slave 21 (issue #8)
+  zl_parity: EVEN               # D+ / D- (X102) is 9600 8E1
+  zl_stop_bits: "1"
 
 esphome:
   name: ${device_name}

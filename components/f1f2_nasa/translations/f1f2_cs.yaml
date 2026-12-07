@@ -176,6 +176,10 @@ fsv:
   1042: Min. pokojová teplota (topení)
   1051: Max. teplota zásobníku TUV
   1052: Min. teplota zásobníku TUV
+  1061: Hystereze teploty vody (topení)
+  1062: Hystereze teploty vody (chlazení)
+  1063: Hystereze pokojové teploty (topení)
+  1064: Hystereze pokojové teploty (chlazení)
   2011: Topná křivka - venkovní teplota, bod 1
   2012: Topná křivka - venkovní teplota, bod 2
   2021: Topná křivka WL1 - teplota vody, bod 1

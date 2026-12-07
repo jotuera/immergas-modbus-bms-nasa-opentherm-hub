@@ -1,6 +1,6 @@
 # Immergas zone bus (Modbus RTU) - package "zone_listen": a passive listener for an unknown Modbus line
 # Written for the TRIO HYDRO A26 panel bus (T+ / T-, X105) and the zone bus (D+ / D-, X102), but it works on any Modbus
-# RTU line; the default 8E1 fits the Immergas D+ / D- buses, the example for the A26 sets 8N1. The UART has NO TX pin, so the hub cannot send anything - no resistor either, the
+# RTU line; the default 9600 8E1 fits the Immergas D+ / D- buses; the A26 bus on a TRIO HYDRO is 19200 8E1 (issue #8). The UART has NO TX pin, so the hub cannot send anything - no resistor either, the
 # listener taps the line in parallel.
 # What it does:
 #   - splits the byte stream into frames by their Modbus CRC (works even when two frames arrive in one chunk);

@@ -1,0 +1,62 @@
+# Immergas TRIO HYDRO F1/F2 (Samsung NASA) - package "f1f2_trio_fsv" (1.14.0, optional)
+# The few FSVs that may still matter on a TRIO HYDRO (issue #8): on a TRIO the Immergas board runs the water law, DHW,
+# pump and hydraulics, so most of the 94 Samsung FSVs return sentinels or do not follow the A26 settings.
+#   - READ (poll): 4013 (outdoor temp heating off), 5011-5019 (Samsung Outing Mode) and the untested hysteresis
+#     settings 1061-1064 (0x431E-0x4321, 0.1 K).
+#   - 1011, 1012, 1031, 1032 (water limits) come from f1f2_fsv_passive (the TRIO broadcasts them) - load both.
+#   - "FSV info": READ any FSV by its number with structure message 0x4612; the answer (raw value, range, type)
+#     goes to the log and to "FSV info - last answer". Read-only.
+# Transmits READ requests: needs f1f2_transmit: "true" and the NASA connection + Emulate EHS panel switches
+# (package f1f2_control). Do NOT load together with f1f2_fsv (same entity names).
+# Part of jotuera/immergas-modbus-bms-nasa-opentherm-hub (PolyForm Noncommercial 1.0.0). Loaded by the main YAML through `packages:`.
+# File, id and substitution names start with f1f2_ so this repo can be combined with the D+/D- and T-/T+
+# repos on one device.
+
+sensor:
+  - {platform: f1f2_nasa, fsv: 1061, id: f1f2_fsv_1061}
+  - {platform: f1f2_nasa, fsv: 1062, id: f1f2_fsv_1062}
+  - {platform: f1f2_nasa, fsv: 1063, id: f1f2_fsv_1063}
+  - {platform: f1f2_nasa, fsv: 1064, id: f1f2_fsv_1064}
+  - {platform: f1f2_nasa, fsv: 4013, id: f1f2_fsv_4013}
+  - {platform: f1f2_nasa, fsv: 5011, id: f1f2_fsv_5011}
+  - {platform: f1f2_nasa, fsv: 5012, id: f1f2_fsv_5012}
+  - {platform: f1f2_nasa, fsv: 5013, id: f1f2_fsv_5013}
+  - {platform: f1f2_nasa, fsv: 5014, id: f1f2_fsv_5014}
+  - {platform: f1f2_nasa, fsv: 5015, id: f1f2_fsv_5015}
+  - {platform: f1f2_nasa, fsv: 5016, id: f1f2_fsv_5016}
+  - {platform: f1f2_nasa, fsv: 5017, id: f1f2_fsv_5017}
+  - {platform: f1f2_nasa, fsv: 5018, id: f1f2_fsv_5018}
+  - {platform: f1f2_nasa, fsv: 5019, id: f1f2_fsv_5019}
+
+number:
+  - platform: template
+    id: f1f2_fsv_info_number
+    name: "${f1f2_name_prefix}${n_f1f2_fsv_info_number}"
+    entity_category: config
+    icon: mdi:numeric
+    mode: box
+    min_value: 1000
+    max_value: 5999
+    step: 1
+    initial_value: 1061
+    optimistic: true
+    restore_value: true
+
+button:
+  - platform: template
+    id: f1f2_fsv_info_read
+    name: "${f1f2_name_prefix}${n_f1f2_fsv_info_read}"
+    entity_category: diagnostic
+    icon: mdi:magnify
+    on_press:
+      - lambda: id(f1f2_hub).read_fsv_info((uint16_t) id(f1f2_fsv_info_number).state);
+
+text_sensor:
+  - platform: template
+    id: f1f2_fsv_info
+    name: "${f1f2_name_prefix}${n_f1f2_fsv_info}"
+    entity_category: diagnostic
+    icon: mdi:cog-outline
+    update_interval: 5s
+    lambda: |-
+      return id(f1f2_hub).last_fsv_info();
