@@ -24,7 +24,7 @@ Full map of **all 94 FSV installer settings** from the Samsung NASA bus (F1/F2) 
 
 ## Full map (all 94)
 
-Since 1.14.0 the catalog also has FSV 1061–1064 (hysteresis, `0x431E`–`0x4321`, 0.1 K) – untested, package `f1f2_trio_fsv` only.
+Since 1.14.0 the catalog also has FSV 1061–1064 (hysteresis, `0x431E`–`0x4321`, 0.1 K) – "not available" on a TRIO HYDRO (structure READ `0x4612`), not polled by any package.
 
 | FSV | Code | Name | Group | Unit | Range | Status | Reason |
 |---|---|---|---|---|---|---|---|

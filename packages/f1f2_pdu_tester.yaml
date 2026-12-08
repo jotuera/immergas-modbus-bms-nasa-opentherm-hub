@@ -1,0 +1,76 @@
+# Immergas F1/F2 (Samsung NASA) - package "f1f2_pdu_tester" (1.15.0, optional, any Samsung model)
+# Read ONE NASA message from Home Assistant without editing the YAML: type the PDU in hex (e.g. 80A6, catalog or not),
+# pick the destination (indoor / outdoor / a custom address such as 20.00.00), optionally a hex payload (structure
+# messages only, e.g. 4612 with 04 25 + 13 x 00), and press "read". "last answer" shows the source address, the raw
+# value (unsigned and signed), "not available" (0xFF / 0xFFFF / 0xFFFFFFFF), the raw bytes of a structure, a timeout or
+# a NACK. Also in the log (tag f1f2_nasa, "PDU tester").
+# READ only - it cannot write. Needs f1f2_transmit: "true" and the NASA connection + Emulate EHS panel switches
+# (package f1f2_control), like every READ.
+# Part of jotuera/immergas-modbus-bms-nasa-opentherm-hub (PolyForm Noncommercial 1.0.0). Loaded by the main YAML through `packages:`.
+# File, id and substitution names start with f1f2_ so this repo can be combined with the D+/D- and T-/T+
+# repos on one device.
+
+text:
+  - platform: template
+    id: f1f2_pt_pdu
+    name: "${f1f2_name_prefix}${n_f1f2_pt_pdu}"
+    entity_category: config
+    icon: mdi:hexadecimal
+    mode: text
+    max_length: 8
+    optimistic: true
+    restore_value: true
+    initial_value: "80A6"
+  - platform: template
+    id: f1f2_pt_addr
+    name: "${f1f2_name_prefix}${n_f1f2_pt_addr}"
+    entity_category: config
+    icon: mdi:map-marker
+    mode: text
+    max_length: 8
+    optimistic: true
+    restore_value: true
+    initial_value: "20.00.00"
+  - platform: template
+    id: f1f2_pt_payload
+    name: "${f1f2_name_prefix}${n_f1f2_pt_payload}"
+    entity_category: config
+    icon: mdi:code-brackets
+    mode: text
+    max_length: 100
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+
+select:
+  - platform: template
+    id: f1f2_pt_dest
+    name: "${f1f2_name_prefix}${n_f1f2_pt_dest}"
+    entity_category: config
+    icon: mdi:target
+    options: ["${n_f1f2_pt_indoor}", "${n_f1f2_pt_outdoor}", "${n_f1f2_pt_custom}"]
+    initial_option: "${n_f1f2_pt_indoor}"
+    optimistic: true
+    restore_value: true
+
+button:
+  - platform: template
+    id: f1f2_pt_read
+    name: "${f1f2_name_prefix}${n_f1f2_pt_read}"
+    entity_category: diagnostic
+    icon: mdi:magnify
+    on_press:
+      - lambda: |-
+          auto idx = id(f1f2_pt_dest).active_index();
+          std::string dest = !idx.has_value() || *idx == 0 ? "indoor" : (*idx == 1 ? "outdoor" : id(f1f2_pt_addr).state);
+          id(f1f2_hub).read_pdu_text(id(f1f2_pt_pdu).state, dest, id(f1f2_pt_payload).state);
+
+text_sensor:
+  - platform: template
+    id: f1f2_pt_answer
+    name: "${f1f2_name_prefix}${n_f1f2_pt_answer}"
+    entity_category: diagnostic
+    icon: mdi:message-reply-text
+    update_interval: 2s
+    lambda: |-
+      return id(f1f2_hub).last_pdu_test();

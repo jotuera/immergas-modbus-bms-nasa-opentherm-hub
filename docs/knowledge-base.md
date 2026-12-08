@@ -150,7 +150,7 @@ examples/immergas-hub.yaml
     │                    tt_installer, tt_computed, tt_gas, tt_diagnostics        (tt_scanner optional)
     ├── F1/F2            f1f2_core, f1f2_indoor, f1f2_outdoor, f1f2_info, f1f2_computed, f1f2_diagnostics,
     │                    f1f2_control, f1f2_outing_targets                        (f1f2_fsv, f1f2_ehs_extra optional)
-    │                    TRIO HYDRO: f1f2_trio, f1f2_fsv_passive (instead of f1f2_fsv), opt. f1f2_trio_fsv
+    │                    TRIO HYDRO: f1f2_trio, f1f2_fsv_passive (instead of f1f2_fsv), opt. f1f2_trio_fsv; any model: opt. f1f2_pdu_tester
     ├── zone bus         zone_listen (passive Modbus RTU listener, no TX pin; TRIO HYDRO T+ / T- (A26) and D+ / D-)
     └── hub              hub_diagnostics, hub_combined, hub_boiler_params, hw_atoms3_portabc
                          (hub_analytics, hub_busmap optional)

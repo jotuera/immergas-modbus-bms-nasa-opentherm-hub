@@ -143,10 +143,10 @@ Never broadcast - the component reads them at boot (+30 s) and every `poll_inter
 | 1042 | `0x4251` | Room temp min (heating) | temp | °C |  |
 | 1051 | `0x4252` | DHW tank max | temp | °C |  |
 | 1052 | `0x4253` | DHW tank min | temp | °C |  |
-| 1061 | `0x431E` | Water out hysteresis (heating) | temp | K | untested (1.14.0, `f1f2_trio_fsv`) |
-| 1062 | `0x431F` | Water out hysteresis (cooling) | temp | K | untested (1.14.0, `f1f2_trio_fsv`) |
-| 1063 | `0x4320` | Room temp hysteresis (heating) | temp | K | untested (1.14.0, `f1f2_trio_fsv`) |
-| 1064 | `0x4321` | Room temp hysteresis (cooling) | temp | K | untested (1.14.0, `f1f2_trio_fsv`) |
+| 1061 | `0x431E` | Water out hysteresis (heating) | temp | K | "not available" on a TRIO HYDRO (`0x4612`, 1.15.0) |
+| 1062 | `0x431F` | Water out hysteresis (cooling) | temp | K | "not available" on a TRIO HYDRO (`0x4612`, 1.15.0) |
+| 1063 | `0x4320` | Room temp hysteresis (heating) | temp | K | "not available" on a TRIO HYDRO (`0x4612`, 1.15.0) |
+| 1064 | `0x4321` | Room temp hysteresis (cooling) | temp | K | "not available" on a TRIO HYDRO (`0x4612`, 1.15.0) |
 | 2011 | `0x4254` | Heating water law - outdoor temp point 1 | temp | °C |  |
 | 2012 | `0x4255` | Heating water law - outdoor temp point 2 | temp | °C |  |
 | 2021 | `0x4256` | Heating WL1 - water out point 1 | temp | °C |  |
@@ -308,6 +308,23 @@ A26 panel, an external meter on the outdoor unit and Samsung's `NASA.ptc`. Since
 - **FSV info `0x4612`** (1.14.0, `f1f2_trio_fsv`, button *FSV info - read*): a structure READ to the indoor unit with
   the FSV number (2 bytes) + 13 zero bytes. The answer is `FSV(2) 01 type(1) 01 min(2) max(2) value(2) 01 00 00 00`,
   signed big-endian, raw (scale per FSV, e.g. 0.1). Logged and shown in *FSV info - last answer*.
+  - "Not available" answer: the low byte of the requested FSV twice, then only `0xFF` (FSV 1061 → `25 25 FF …`).
+    Since 1.15.0 the hub matches it to the pending request and shows *FSV 1061 = not available*.
+  - On the TRIO HYDRO: 1061–1064, 2094, 4054 and 4061 not available; 4051 = 1, 4052 = 5 °C, 4053 = 2, 5051 = 0
+    (range 0–1: FR control supported, off).
+- **PDU tester** (1.15.0, package `f1f2_pdu_tester`, any model): PDU in hex, destination indoor / outdoor / custom
+  address, optional payload for structure messages; the answer (source, raw value, *not available*, structure bytes,
+  timeout, NACK) goes to *PDU tester - last answer* and the log. Read-only, same gates as every READ.
+- **More READs on the TRIO (December 2026):** `0x80A6` (`ENUM_OUT_STATE_COMP_PROTECT_OPER`) = 255 and `0x82F5` = 65535,
+  unchanged at any frequency. `0x4089` / `0x40C4` = 0 and `0x440A` = 1 with the Immergas pump running; in the S-NET Pro 2
+  RuleScript `0x440A` bit 1 is the flow switch, always 0 here. S-NET Pro 2 also showed the outdoor structures `0x860A`
+  (base option), `0x860B` (abnormal data backup) and `0x860F` (outdoor setup info) – not decoded.
+- **Protective Control / Frequency Status** (outdoor PCB display, K4: E1 + protection digit + frequency digit, e.g.
+  E103 = no protection, up limit): their PDUs are not known yet. Protection 0 none, 1 freeze, 2 defrost, 3 overload,
+  4 discharge temp, 5 total current; frequency 0 normal, 1 hold, 2 down, 3 up limit, 4 down limit.
+- **TRIO profile (1.15.0):** *Water Pump* (`0x4089`) disabled by default in the TRIO examples; the outdoor water sensors
+  `0x82DF` / `0x82E0` / `0x82DE` disabled by default in `f1f2_trio` (same values as the indoor ones). `f1f2_trio_fsv`
+  polls 4013, 4051–4053, 5051, 5011–5019.
 
 ## Not present on a Magis Combo
 

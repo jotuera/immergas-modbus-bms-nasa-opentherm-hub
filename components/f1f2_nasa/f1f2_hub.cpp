@@ -224,6 +224,12 @@ void NasaHub::handle_packet_(const Packet &p) {
     if (p.data_type == DataType::NACK) {
       this->nacks_++;
       ESP_LOGW(TAG, "NACK for request #%u", p.number);
+      if (this->current_.tester && this->pdu_test_pending_) {
+        char t[64];
+        snprintf(t, sizeof(t), "%04X: NACK from %s", this->pdu_test_id_, p.src.to_string().c_str());
+        this->last_pdu_test_ = t;
+        this->pdu_test_pending_ = false;
+      }
       this->in_flight_ = false;
     } else if (p.data_type == DataType::RESPONSE || p.data_type == DataType::ACK) {
       this->in_flight_ = false;
@@ -237,6 +243,8 @@ void NasaHub::handle_packet_(const Packet &p) {
   for (const Message &m : p.messages) {
     if (m.id == 0x4612 && m.kind == MessageKind::STRUCTURE)
       this->decode_fsv_info_(p.src, m);
+    if (this->pdu_test_pending_ && m.id == this->pdu_test_id_ && p.data_type == DataType::RESPONSE)
+      this->pdu_test_answer_(p, m);
     this->last_value_[m.id] = m.value;  // remember every value, for control readback
     if (m.kind != MessageKind::STRUCTURE) {
       uint64_t key = (uint64_t(src) << 16) | m.id;
@@ -412,6 +420,7 @@ void NasaHub::read_fsv_info(uint16_t fsv) {
   r.payload.assign(15, 0);
   r.payload[0] = uint8_t(fsv >> 8);
   r.payload[1] = uint8_t(fsv);
+  this->fsv_info_pending_ = fsv;
   this->queue_.push_back(r);
   ESP_LOGI(TAG, "FSV info %u: READ 0x4612 queued to %s", fsv, r.dst.to_string().c_str());
 }
@@ -424,6 +433,22 @@ void NasaHub::decode_fsv_info_(const Address &src, const Message &m) {
     ESP_LOGW(TAG, "%s", this->last_fsv_info_.c_str());
     return;
   }
+  // "not available" (issue #8): the low byte of the requested FSV twice, then only 0xFF - e.g. 25 25 FF FF ... for
+  // FSV 1061 (0x0425). Matched against the pending request so it is not shown as FSV 9509.
+  if (this->fsv_info_pending_ != 0 && b[0] == uint8_t(this->fsv_info_pending_) && b[1] == b[0]) {
+    bool all_ff = true;
+    for (size_t i = 2; i < b.size(); i++)
+      all_ff = all_ff && b[i] == 0xFF;
+    if (all_ff) {
+      char t[96];
+      snprintf(t, sizeof(t), "FSV %u = not available (from %s)", unsigned(this->fsv_info_pending_),
+               src.to_string().c_str());
+      this->last_fsv_info_ = t;
+      this->fsv_info_pending_ = 0;
+      ESP_LOGI(TAG, "%s | %s", t, hex.c_str());
+      return;
+    }
+  }
   // layout: FSV(2) ?(1) type(1) ?(1) min(2) max(2) value(2) ... - all big-endian, signed
   auto s16 = [&b](size_t i) { return int(int16_t((uint16_t(b[i]) << 8) | b[i + 1])); };
   unsigned fsv = (unsigned(b[0]) << 8) | b[1];
@@ -431,7 +456,116 @@ void NasaHub::decode_fsv_info_(const Address &src, const Message &m) {
   snprintf(t, sizeof(t), "FSV %u = %d (range %d..%d, type 0x%02X, raw) from %s", fsv, s16(9), s16(5), s16(7),
            b[3], src.to_string().c_str());
   this->last_fsv_info_ = t;
+  if (fsv == this->fsv_info_pending_)
+    this->fsv_info_pending_ = 0;
   ESP_LOGI(TAG, "%s | %s", t, hex.c_str());
+}
+
+static bool parse_hex_bytes_(const std::string &in, std::vector<uint8_t> &out) {
+  out.clear();
+  int hi = -1;
+  for (size_t i = 0; i < in.size(); i++) {
+    char c = in[i];
+    if ((c == '0') && i + 1 < in.size() && (in[i + 1] == 'x' || in[i + 1] == 'X') && hi < 0) {
+      i++;  // skip a 0x prefix
+      continue;
+    }
+    int v;
+    if (c >= '0' && c <= '9')
+      v = c - '0';
+    else if (c >= 'a' && c <= 'f')
+      v = c - 'a' + 10;
+    else if (c >= 'A' && c <= 'F')
+      v = c - 'A' + 10;
+    else if (c == ' ' || c == ',' || c == ':' || c == '-')
+      continue;
+    else
+      return false;
+    if (hi < 0) {
+      hi = v;
+    } else {
+      out.push_back(uint8_t((hi << 4) | v));
+      hi = -1;
+    }
+  }
+  return hi < 0;
+}
+
+void NasaHub::read_pdu_text(const std::string &pdu_hex, const std::string &dest, const std::string &payload_hex) {
+  std::vector<uint8_t> idb;
+  if (!parse_hex_bytes_(pdu_hex, idb) || idb.empty() || idb.size() > 2) {
+    this->last_pdu_test_ = "PDU '" + pdu_hex + "': not a 4-digit hex id (e.g. 80A6)";
+    return;
+  }
+  uint16_t id = idb.size() == 2 ? uint16_t((idb[0] << 8) | idb[1]) : idb[0];
+  uint32_t dst;
+  if (dest == "indoor") {
+    dst = this->indoor_address_;
+  } else if (dest == "outdoor") {
+    dst = this->outdoor_address_;
+  } else {
+    unsigned a, b, c;
+    if (sscanf(dest.c_str(), "%x.%x.%x", &a, &b, &c) != 3 || a > 0xFF || b > 0xFF || c > 0xFF) {
+      this->last_pdu_test_ = "Address '" + dest + "': use the form 20.00.00";
+      return;
+    }
+    dst = (a << 16) | (b << 8) | c;
+  }
+  std::vector<uint8_t> payload;
+  if (!parse_hex_bytes_(payload_hex, payload)) {
+    this->last_pdu_test_ = "Payload: hex bytes only (e.g. 04 25 00 ...)";
+    return;
+  }
+  char t[96];
+  if (!this->transmit_ || !this->bus_enabled_ || !this->panel_emulation_) {
+    snprintf(t, sizeof(t), "%04X not read: needs transmit, NASA connection and Emulate EHS panel", id);
+    this->last_pdu_test_ = t;
+    ESP_LOGW(TAG, "PDU tester: %s", t);
+    return;
+  }
+  bool structure = Message::kind_of(id) == MessageKind::STRUCTURE;
+  if (!payload.empty() && !structure) {
+    snprintf(t, sizeof(t), "%04X is not a structure message: payload ignored", id);
+    ESP_LOGW(TAG, "PDU tester: %s", t);
+    payload.clear();
+  }
+  PendingRequest r;
+  r.dst = Address::from_raw(dst);
+  r.ids.push_back(id);
+  r.payload = payload;
+  r.tester = true;
+  if (id == 0x4612 && payload.size() >= 2)
+    this->fsv_info_pending_ = uint16_t((payload[0] << 8) | payload[1]);
+  this->pdu_test_id_ = id;
+  this->pdu_test_pending_ = true;
+  snprintf(t, sizeof(t), "%04X: READ sent to %s, waiting...", id, r.dst.to_string().c_str());
+  this->last_pdu_test_ = t;
+  ESP_LOGI(TAG, "PDU tester: %s", t);
+  this->queue_.push_back(r);
+}
+
+void NasaHub::pdu_test_answer_(const Packet &p, const Message &m) {
+  char t[200];
+  std::string src = p.src.to_string();
+  if (m.kind == MessageKind::STRUCTURE) {
+    std::string hex = hex_bytes(m.data.data(), m.data.size());
+    snprintf(t, sizeof(t), "%04X from %s: structure %u B: ", m.id, src.c_str(), unsigned(m.data.size()));
+    this->last_pdu_test_ = std::string(t) + hex;
+  } else {
+    size_t n = Message::payload_size(m.kind);
+    uint32_t v = uint32_t(m.value);
+    bool na = (n == 1 && v == 0xFF) || (n == 2 && v == 0xFFFF) || (n == 4 && v == 0xFFFFFFFFu);
+    long sv = n == 1 ? long(int8_t(v)) : n == 2 ? long(int16_t(v)) : long(int32_t(v));
+    if (na) {
+      snprintf(t, sizeof(t), "%04X from %s: 0x%0*X = not available", m.id, src.c_str(), int(n * 2), unsigned(v));
+    } else {
+      snprintf(t, sizeof(t), "%04X from %s: 0x%0*X = %u (signed %ld)", m.id, src.c_str(), int(n * 2), unsigned(v),
+               unsigned(v), sv);
+    }
+    this->last_pdu_test_ = t;
+  }
+  this->pdu_test_pending_ = false;
+  ESP_LOGI(TAG, "PDU tester: %s", this->last_pdu_test_.c_str());
 }
 
 void NasaHub::poll_now() {
@@ -465,6 +599,13 @@ void NasaHub::try_transmit_() {
       this->timeouts_++;
       ESP_LOGW(TAG, "No response to READ #%u (%u messages, first %04X) after %u attempts", this->current_.number,
                unsigned(this->current_.ids.size()), this->current_.ids.front(), this->current_.attempts);
+      if (this->current_.tester && this->pdu_test_pending_) {
+        char t[64];
+        snprintf(t, sizeof(t), "%04X: timeout (no answer from %s)", this->pdu_test_id_,
+                 this->current_.dst.to_string().c_str());
+        this->last_pdu_test_ = t;
+        this->pdu_test_pending_ = false;
+      }
       this->in_flight_ = false;
       return;
     }

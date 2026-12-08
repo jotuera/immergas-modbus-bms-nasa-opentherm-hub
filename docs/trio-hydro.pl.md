@@ -110,9 +110,14 @@ w MAGIS, z tymi różnicami (szczegóły w [mapie PDU F1/F2](ff-nasa-pdu-map.pl.
 - **Moc pompy ciepła na A26** (1.14.0, kandydat): *Moc pompy ciepła (wzór A26, kandydat)* w `f1f2_trio` =
   floor((f − 10) × 100 / 48) z częstotliwości sprężarki – zgadzało się 12 / 39 / 54 % przy 16 / 29 / 36 Hz.
 - **Opcjonalny pakiet `f1f2_trio_fsv`** (1.14.0, wysyła READ – potrzebuje `f1f2_transmit: "true"` oraz przełączników
-  Połączenie NASA + Emuluj panel EHS): FSV 4013, 5011–5019 i niesprawdzone histerezy 1061–1064, a do tego *FSV info*:
+  Połączenie NASA + Emuluj panel EHS): FSV 4013, 4051–4053, 5051 i 5011–5019 (1.15.0; 1061–1064 odpowiadają „niedostępne”), a do tego *FSV info*:
   czyta dowolny FSV po numerze przez `0x4612` (wartość, zakres i typ do logu i do *FSV info - ostatnia odpowiedź*).
   Nie razem z `f1f2_fsv`; razem z `f1f2_fsv_passive` można.
+- **Tester PDU** (1.15.0, pakiet `f1f2_pdu_tester`): odczyt dowolnej wiadomości NASA po numerze hex z Home Assistanta
+  (jedn. wewnętrzna, zewnętrzna albo własny adres, opcjonalne dane) – bez zmiany YAML i wgrywania przy każdym teście.
+  Tylko odczyt.
+- **Domyślnie ukryte** (1.15.0): *Pompa wody* (`0x4089`, w TRIO stoi na 0) i czujniki wody jednostki zewnętrznej (te
+  same wartości co wewnętrzne). Istniejące encje w Home Assistancie zachowują swój stan.
 
 ## Co zrobiłby tester
 

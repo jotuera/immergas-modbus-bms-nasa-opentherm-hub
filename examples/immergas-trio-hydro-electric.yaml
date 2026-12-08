@@ -116,3 +116,8 @@ switch:
     restore_mode: RESTORE_DEFAULT_OFF
   - id: !extend dd_emulate_29_switch
     restore_mode: RESTORE_DEFAULT_OFF
+
+# 1.15.0: on a TRIO HYDRO the Samsung pump status (0x4089) stays 0 while the Immergas pump runs - hidden by default
+binary_sensor:
+  - id: !extend f1f2_water_pump
+    disabled_by_default: true

@@ -24,7 +24,7 @@ Pełna mapa **wszystkich 94 ustawień instalatora FSV** z magistrali Samsung NAS
 
 ## Pełna mapa (wszystkie 94)
 
-Od 1.14.0 katalog ma też FSV 1061–1064 (histerezy, `0x431E`–`0x4321`, 0,1 K) – niesprawdzone, tylko w pakiecie `f1f2_trio_fsv`.
+Od 1.14.0 katalog ma też FSV 1061–1064 (histerezy, `0x431E`–`0x4321`, 0,1 K) – w TRIO HYDRO „niedostępne” (READ struktury `0x4612`), żaden pakiet ich nie odpytuje.
 
 | FSV | Kod | Nazwa | Grupa | Jednostka | Zakres | Status | Powód |
 |---|---|---|---|---|---|---|---|

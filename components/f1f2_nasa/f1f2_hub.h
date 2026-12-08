@@ -104,6 +104,11 @@ class NasaHub : public Component, public uart::UARTDevice {
   // (signed 16-bit, raw - scale depends on the FSV). Logged at INFO and kept in last_fsv_info(). Read-only.
   void read_fsv_info(uint16_t fsv);
   const std::string &last_fsv_info() const { return this->last_fsv_info_; }
+  // PDU tester (1.15.0): READ one message id (hex text, catalog or not) from "indoor", "outdoor" or an address
+  // "20.00.00"; payload (hex text) only for structure ids. The answer (source, raw hex, value / not available /
+  // timeout / NACK) is kept in last_pdu_test(). Read-only: goes through the same gates as every READ.
+  void read_pdu_text(const std::string &pdu_hex, const std::string &dest, const std::string &payload_hex);
+  const std::string &last_pdu_test() const { return this->last_pdu_test_; }
   // Re-read everything registered with poll: true (FSV etc.).
   void poll_now();
   void set_sniffer_enabled(bool on) {
@@ -169,6 +174,7 @@ class NasaHub : public Component, public uart::UARTDevice {
     Address dst;
     std::vector<uint16_t> ids;
     std::vector<uint8_t> payload;  // structure READ only (one id): payload sent instead of nothing
+    bool tester{false};            // queued by the PDU tester: its answer / timeout goes to last_pdu_test_
     uint8_t number{0};
     uint8_t attempts{0};
     uint32_t sent_at{0};
@@ -194,6 +200,7 @@ class NasaHub : public Component, public uart::UARTDevice {
   std::string device_label_(const Address &a) const;
   void check_addresses_();
   void decode_fsv_info_(const Address &src, const Message &m);
+  void pdu_test_answer_(const Packet &p, const Message &m);
 
   Address address_{ADDR_CLASS_JIG_TESTER, 0xFF, 0x00};
   Address read_address_{0xB2, 0x00, 0x20};
@@ -246,6 +253,10 @@ class NasaHub : public Component, public uart::UARTDevice {
   std::map<uint32_t, std::string> map_src_;  // source raw -> "20.00.01"
   std::vector<uint16_t> known_ids_;          // message ids of the catalog / FSV list (described)
   std::string last_fsv_info_;                // last decoded 0x4612 answer
+  uint16_t fsv_info_pending_{0};             // FSV number of the last 0x4612 request (for "not available")
+  std::string last_pdu_test_;                // PDU tester result
+  uint16_t pdu_test_id_{0};
+  bool pdu_test_pending_{false};
 
   // devices seen on the bus (address -> frames) for address discovery
   std::map<uint32_t, uint32_t> devices_;

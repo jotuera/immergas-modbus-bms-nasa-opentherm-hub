@@ -109,9 +109,13 @@ on the MAGIS, with these differences (details in the [F1/F2 PDU map](ff-nasa-pdu
 - **Heat pump power on the A26** (1.14.0, candidate): *Heat pump power (A26 formula, candidate)* in `f1f2_trio` =
   floor((f − 10) × 100 / 48) of the compressor frequency – it matched 12 / 39 / 54 % at 16 / 29 / 36 Hz.
 - **Optional package `f1f2_trio_fsv`** (1.14.0, sends READs – needs `f1f2_transmit: "true"` and the NASA connection +
-  Emulate EHS panel switches): FSV 4013, 5011–5019 and the untested hysteresis settings 1061–1064, plus *FSV info*:
+  Emulate EHS panel switches): FSV 4013, 4051–4053, 5051 and 5011–5019 (1.15.0; 1061–1064 answer "not available"), plus *FSV info*:
   reads any FSV by its number with `0x4612` (value, range and type to the log and *FSV info - last answer*). Not
   together with `f1f2_fsv`; together with `f1f2_fsv_passive` is fine.
+- **PDU tester** (1.15.0, package `f1f2_pdu_tester`): read any NASA message by its hex id from Home Assistant (indoor,
+  outdoor or a custom address, optional payload) – no YAML change and no reflash for each test. Read-only.
+- **Hidden by default** (1.15.0): *Water Pump* (`0x4089`, stays 0 on a TRIO) and the outdoor-unit water sensors (same
+  values as the indoor ones). Existing entities in Home Assistant keep their state.
 
 ## What a tester would do
 

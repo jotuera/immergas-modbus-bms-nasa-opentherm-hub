@@ -80,3 +80,8 @@ packages:
       - packages/f1f2_trio.yaml         # TRIO values: outdoor water sensors, thermo demand, real mode, limits
       - packages/f1f2_fsv_passive.yaml  # FSV the TRIO broadcasts itself (no READ requests)
       - packages/f1f2_diagnostics.yaml  # undecoded PDUs + bus sniffer
+
+# 1.15.0: on a TRIO HYDRO the Samsung pump status (0x4089) stays 0 while the Immergas pump runs - hidden by default
+binary_sensor:
+  - id: !extend f1f2_water_pump
+    disabled_by_default: true

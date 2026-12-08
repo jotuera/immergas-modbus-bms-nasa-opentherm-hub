@@ -143,10 +143,10 @@ Nigdy nie są rozgłaszane - komponent odczytuje je przy starcie (+30 s) i co `p
 | 1042 | `0x4251` | Min. temp. pomieszczenia (ogrzewanie) | temp | °C |  |
 | 1051 | `0x4252` | Maks. temp. zbiornika CWU | temp | °C |  |
 | 1052 | `0x4253` | Min. temp. zbiornika CWU | temp | °C |  |
-| 1061 | `0x431E` | Histereza temp. wody (grzanie) | temp | K | niesprawdzony (1.14.0, `f1f2_trio_fsv`) |
-| 1062 | `0x431F` | Histereza temp. wody (chłodzenie) | temp | K | niesprawdzony (1.14.0, `f1f2_trio_fsv`) |
-| 1063 | `0x4320` | Histereza temp. pokojowej (grzanie) | temp | K | niesprawdzony (1.14.0, `f1f2_trio_fsv`) |
-| 1064 | `0x4321` | Histereza temp. pokojowej (chłodzenie) | temp | K | niesprawdzony (1.14.0, `f1f2_trio_fsv`) |
+| 1061 | `0x431E` | Histereza temp. wody (grzanie) | temp | K | „niedostępne” w TRIO HYDRO (`0x4612`, 1.15.0) |
+| 1062 | `0x431F` | Histereza temp. wody (chłodzenie) | temp | K | „niedostępne” w TRIO HYDRO (`0x4612`, 1.15.0) |
+| 1063 | `0x4320` | Histereza temp. pokojowej (grzanie) | temp | K | „niedostępne” w TRIO HYDRO (`0x4612`, 1.15.0) |
+| 1064 | `0x4321` | Histereza temp. pokojowej (chłodzenie) | temp | K | „niedostępne” w TRIO HYDRO (`0x4612`, 1.15.0) |
 | 2011 | `0x4254` | Krzywa grzania - temp. zewn. pkt 1 | temp | °C |  |
 | 2012 | `0x4255` | Krzywa grzania - temp. zewn. pkt 2 | temp | °C |  |
 | 2021 | `0x4256` | Krzywa grzania WL1 - woda wyj. pkt 1 | temp | °C |  |
@@ -309,6 +309,25 @@ ramki porównane z panelem A26, zewnętrznym licznikiem jednostki zewnętrznej i
 - **FSV info `0x4612`** (1.14.0, `f1f2_trio_fsv`, przycisk *FSV info - odczytaj*): READ struktury do jednostki
   wewnętrznej z numerem FSV (2 bajty) + 13 bajtów zerowych. Odpowiedź to `FSV(2) 01 typ(1) 01 min(2) max(2) wartość(2) 01 00 00 00`,
   ze znakiem, big-endian, surowo (skala zależy od FSV, np. 0,1). Trafia do logu i do *FSV info - ostatnia odpowiedź*.
+  - Odpowiedź „niedostępne”: młodszy bajt pytanego FSV dwa razy, potem same `0xFF` (FSV 1061 → `25 25 FF …`). Od 1.15.0
+    hub dopasowuje ją do wysłanego zapytania i pokazuje *FSV 1061 = not available*.
+  - W TRIO HYDRO: 1061–1064, 2094, 4054 i 4061 niedostępne; 4051 = 1, 4052 = 5 °C, 4053 = 2, 5051 = 0 (zakres 0–1:
+    sterowanie FR obsługiwane, wyłączone).
+- **Tester PDU** (1.15.0, pakiet `f1f2_pdu_tester`, każdy model): PDU w hex, cel jedn. wewnętrzna / zewnętrzna / własny
+  adres, opcjonalne dane dla wiadomości strukturalnych; odpowiedź (źródło, surowa wartość, *not available*, bajty
+  struktury, brak odpowiedzi, NACK) trafia do *Tester PDU - ostatnia odpowiedź* i do logu. Tylko odczyt, te same
+  blokady co każdy READ.
+- **Kolejne odczyty w TRIO (grudzień 2026):** `0x80A6` (`ENUM_OUT_STATE_COMP_PROTECT_OPER`) = 255 i `0x82F5` = 65535, bez
+  zmian przy każdej częstotliwości. `0x4089` / `0x40C4` = 0 i `0x440A` = 1 przy pracującej pompie Immergasa; w RuleScript
+  S-NET Pro 2 bit 1 `0x440A` to czujnik przepływu, tu zawsze 0. S-NET Pro 2 pokazał też struktury jednostki zewnętrznej
+  `0x860A` (opcja bazowa), `0x860B` (zapis danych awaryjnych) i `0x860F` (ustawienia jednostki zewnętrznej) – niezdekodowane.
+- **Protective Control / Frequency Status** (wyświetlacz płytki jednostki zewnętrznej, K4: E1 + cyfra ochrony + cyfra
+  częstotliwości, np. E103 = brak ochrony, limit górny): ich PDU nie są jeszcze znane. Ochrona 0 brak, 1 przed
+  zamarzaniem, 2 odszranianie, 3 przeciążenie, 4 temp. tłoczenia, 5 limit prądu; częstotliwość 0 normalna,
+  1 wstrzymana, 2 w dół, 3 limit górny, 4 limit dolny.
+- **Profil TRIO (1.15.0):** *Pompa wody* (`0x4089`) domyślnie wyłączona w przykładach TRIO; czujniki wody jednostki
+  zewnętrznej `0x82DF` / `0x82E0` / `0x82DE` domyślnie wyłączone w `f1f2_trio` (te same wartości co wewnętrzne).
+  `f1f2_trio_fsv` odpytuje 4013, 4051–4053, 5051, 5011–5019.
 
 ## Nieobecne w Magisie Combo
 
