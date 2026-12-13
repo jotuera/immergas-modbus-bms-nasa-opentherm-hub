@@ -116,8 +116,11 @@ w MAGIS, z tymi różnicami (szczegóły w [mapie PDU F1/F2](ff-nasa-pdu-map.pl.
 - **Tester PDU** (1.15.0, pakiet `f1f2_pdu_tester`): odczyt dowolnej wiadomości NASA po numerze hex z Home Assistanta
   (jedn. wewnętrzna, zewnętrzna albo własny adres, opcjonalne dane) – bez zmiany YAML i wgrywania przy każdym teście.
   Tylko odczyt.
-- **Domyślnie ukryte** (1.15.0): *Pompa wody* (`0x4089`, w TRIO stoi na 0) i czujniki wody jednostki zewnętrznej (te
-  same wartości co wewnętrzne). Istniejące encje w Home Assistancie zachowują swój stan.
+- **Temperatury wody z jednostki zewnętrznej** (1.16.0): domyślne są `0x82E0` / `0x82DF` / `0x82DE` i *Różnica
+  temperatur zasilania i powrotu (czujniki jedn. zewn.)*, bo odświeżają się co ~11 s. Wewnętrzne `0x4238` / `0x4204` /
+  `0x4236` / `0x4205` mają te same wartości co ~40 s i są domyślnie ukryte, razem z różnicą z czujników wewnętrznych.
+- **Domyślnie ukryta** (1.15.0): *Pompa wody* (`0x4089`, w TRIO stoi na 0).
+- Istniejące encje w Home Assistancie zachowują swój stan (włączona / wyłączona): zmienisz go w Ustawienia → Urządzenia.
 
 ## Co zrobiłby tester
 

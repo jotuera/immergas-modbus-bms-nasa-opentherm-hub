@@ -8,11 +8,11 @@
 # repos on one device.
 
 sensor:
-  # 1.15.0: the outdoor-unit water sensors carry the same values as the indoor ones, so they are disabled by default in
-  # Home Assistant (they still feed "Flow Temp Delta (outdoor unit sensors)"); existing entities keep their state
-  - {platform: f1f2_nasa, key: odu_water_in, id: f1f2_odu_water_in, disabled_by_default: true}
-  - {platform: f1f2_nasa, key: odu_water_out, id: f1f2_odu_water_out, disabled_by_default: true}
-  - {platform: f1f2_nasa, key: odu_eva_in, id: f1f2_odu_eva_in, disabled_by_default: true}
+  # 1.16.0 (issue #8): the outdoor-unit water sensors are the default on a TRIO (every ~11 s; the indoor 0x4238 / 0x4236 /
+  # 0x4205 only every ~40 s, hidden by default in the TRIO examples); existing entities keep their state
+  - {platform: f1f2_nasa, key: odu_water_in, id: f1f2_odu_water_in}
+  - {platform: f1f2_nasa, key: odu_water_out, id: f1f2_odu_water_out}
+  - {platform: f1f2_nasa, key: odu_eva_in, id: f1f2_odu_eva_in}
   - {platform: f1f2_nasa, key: operation_mode_real, id: f1f2_operation_mode_real}
   - {platform: f1f2_nasa, key: water_law_target, id: f1f2_water_law_target}
   - {platform: f1f2_nasa, key: water_request, id: f1f2_water_request}

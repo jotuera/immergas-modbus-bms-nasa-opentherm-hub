@@ -322,9 +322,10 @@ A26 panel, an external meter on the outdoor unit and Samsung's `NASA.ptc`. Since
 - **Protective Control / Frequency Status** (outdoor PCB display, K4: E1 + protection digit + frequency digit, e.g.
   E103 = no protection, up limit): their PDUs are not known yet. Protection 0 none, 1 freeze, 2 defrost, 3 overload,
   4 discharge temp, 5 total current; frequency 0 normal, 1 hold, 2 down, 3 up limit, 4 down limit.
-- **TRIO profile (1.15.0):** *Water Pump* (`0x4089`) disabled by default in the TRIO examples; the outdoor water sensors
-  `0x82DF` / `0x82E0` / `0x82DE` disabled by default in `f1f2_trio` (same values as the indoor ones). `f1f2_trio_fsv`
-  polls 4013, 4051–4053, 5051, 5011–5019.
+- **TRIO profile (1.16.0):** the outdoor water sensors `0x82E0` / `0x82DF` / `0x82DE` (every ~11 s) and *Flow Temp
+  Delta (outdoor unit sensors)* are enabled; the indoor `0x4238` / `0x4204` / `0x4236` / `0x4205` (same values, every
+  ~40 s), the indoor *Flow Temp Delta* and *Water Pump* (`0x4089`) are disabled by default in the TRIO examples.
+  `f1f2_trio_fsv` polls 4013, 4051–4053, 5051, 5011–5019.
 
 ## Not present on a Magis Combo
 

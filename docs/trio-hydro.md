@@ -114,8 +114,11 @@ on the MAGIS, with these differences (details in the [F1/F2 PDU map](ff-nasa-pdu
   together with `f1f2_fsv`; together with `f1f2_fsv_passive` is fine.
 - **PDU tester** (1.15.0, package `f1f2_pdu_tester`): read any NASA message by its hex id from Home Assistant (indoor,
   outdoor or a custom address, optional payload) – no YAML change and no reflash for each test. Read-only.
-- **Hidden by default** (1.15.0): *Water Pump* (`0x4089`, stays 0 on a TRIO) and the outdoor-unit water sensors (same
-  values as the indoor ones). Existing entities in Home Assistant keep their state.
+- **Water temperatures from the outdoor unit** (1.16.0): `0x82E0` / `0x82DF` / `0x82DE` and *Flow Temp Delta (outdoor
+  unit sensors)* are the default, because they update every ~11 s. The indoor `0x4238` / `0x4204` / `0x4236` /
+  `0x4205` carry the same values every ~40 s and are hidden by default, with the indoor *Flow Temp Delta*.
+- **Hidden by default** (1.15.0): *Water Pump* (`0x4089`, stays 0 on a TRIO).
+- Existing entities in Home Assistant keep their enabled / disabled state: change them under Settings → Devices.
 
 ## What a tester would do
 

@@ -133,3 +133,17 @@ switch:
 binary_sensor:
   - id: !extend f1f2_water_pump
     disabled_by_default: true
+
+# 1.16.0 (issue #8): the indoor unit's water sensors carry the same values as the outdoor unit's (within 0.05 K), but
+# only every ~40 s instead of ~11 s - hidden by default; the outdoor ones (f1f2_trio) and their delta T stay enabled
+sensor:
+  - id: !extend f1f2_flow_temp_out      # 0x4238
+    disabled_by_default: true
+  - id: !extend f1f2_water_out_tw2      # 0x4204
+    disabled_by_default: true
+  - id: !extend f1f2_flow_temp_return   # 0x4236
+    disabled_by_default: true
+  - id: !extend f1f2_eva_in_temp        # 0x4205
+    disabled_by_default: true
+  - id: !extend f1f2_flow_delta         # 0x4238 - 0x4236
+    disabled_by_default: true

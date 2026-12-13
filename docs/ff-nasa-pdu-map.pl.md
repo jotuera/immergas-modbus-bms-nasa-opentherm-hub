@@ -325,9 +325,10 @@ ramki porównane z panelem A26, zewnętrznym licznikiem jednostki zewnętrznej i
   częstotliwości, np. E103 = brak ochrony, limit górny): ich PDU nie są jeszcze znane. Ochrona 0 brak, 1 przed
   zamarzaniem, 2 odszranianie, 3 przeciążenie, 4 temp. tłoczenia, 5 limit prądu; częstotliwość 0 normalna,
   1 wstrzymana, 2 w dół, 3 limit górny, 4 limit dolny.
-- **Profil TRIO (1.15.0):** *Pompa wody* (`0x4089`) domyślnie wyłączona w przykładach TRIO; czujniki wody jednostki
-  zewnętrznej `0x82DF` / `0x82E0` / `0x82DE` domyślnie wyłączone w `f1f2_trio` (te same wartości co wewnętrzne).
-  `f1f2_trio_fsv` odpytuje 4013, 4051–4053, 5051, 5011–5019.
+- **Profil TRIO (1.16.0):** czujniki wody jednostki zewnętrznej `0x82E0` / `0x82DF` / `0x82DE` (co ~11 s) i *Różnica
+  temperatur zasilania i powrotu (czujniki jedn. zewn.)* są włączone; wewnętrzne `0x4238` / `0x4204` / `0x4236` /
+  `0x4205` (te same wartości, co ~40 s), różnica z czujników wewnętrznych i *Pompa wody* (`0x4089`) są domyślnie
+  wyłączone w przykładach TRIO. `f1f2_trio_fsv` odpytuje 4013, 4051–4053, 5051, 5011–5019.
 
 ## Nieobecne w Magisie Combo
 
