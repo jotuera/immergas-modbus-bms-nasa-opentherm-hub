@@ -87,6 +87,7 @@ packages:
       - packages/lang/dd_en.yaml
       - packages/lang/f1f2_en.yaml
       - packages/lang/ot_en.yaml
+      - packages/lang/iu_en.yaml
       # zone bus (the D+/D- packages of MAGIS: zone panel 0x29 / Dominus 0x33 protocol)
       - packages/dd_core.yaml
       - packages/dd_engine.yaml
@@ -98,6 +99,7 @@ packages:
       - packages/dd_heat_pump.yaml
       - packages/dd_boiler_info.yaml
       - packages/dd_diagnostics.yaml    # bus sniffer: the zone bus log for the map
+      - packages/trio_iu23.yaml         # the boiler behind the IU23 interface (slave 21), listen only (1.17.0)
       # F1 / F2 (read only: no f1f2_control, no f1f2_outing_targets)
       - packages/f1f2_core.yaml
       - packages/f1f2_indoor.yaml

@@ -5,8 +5,8 @@
 Powrót do [TRIO HYDRO](trio-hydro.pl.md).
 
 Źródło: nagrania magistral i próby w menu, które FrancescoC87 wykonał na **TRIO HYDRO HYBRID 8** (sterownik 8.11, A26
-2.00), [issue #10](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/10) i [issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11), porównane z mapą MAGIS. **Jedno urządzenie, tylko odczyt** – hub nie ma
-jeszcze pakietu dla tych rejestrów. *kand.* = kandydat, niepotwierdzony. Adresy dziesiętne, tak jak w ramkach.
+2.00), [issue #10](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/10) i [issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11), porównane z mapą MAGIS. **Jedno urządzenie, tylko odczyt** – hub dekoduje
+IU23 (pakiet `trio_iu23`, 1.17.0), rejestry A26 nie mają jeszcze pakietu. *kand.* = kandydat, niepotwierdzony. Adresy dziesiętne, tak jak w ramkach.
 
 ## Magistrala A26 – T+ / T- (X105)
 
@@ -151,7 +151,7 @@ Sterownik wysyła limit do jednostki zewnętrznej jako `0x428D` = `0x0100` + %. 
 ### IU23
 
 IU23 **nie** używa mapy BMS kotłów gazowych. Jego rejestry to Data-ID OpenTherm w postaci Modbus, a cewki to bity statusu
-Data-ID 0 w tej samej kolejności.
+Data-ID 0 w tej samej kolejności. Pakiet [`trio_iu23`](trio-hydro.pl.md#iu23) robi z nich encje, tylko z nasłuchu.
 
 | Adres | Znaczenie | Wartość | Data-ID OpenTherm |
 |---|---|---|---|

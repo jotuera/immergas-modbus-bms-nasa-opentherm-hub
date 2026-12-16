@@ -122,6 +122,30 @@ w MAGIS, z tymi różnicami (szczegóły w [mapie PDU F1/F2](ff-nasa-pdu-map.pl.
 - **Domyślnie ukryta** (1.15.0): *Pompa wody* (`0x4089`, w TRIO stoi na 0).
 - Istniejące encje w Home Assistancie zachowują swój stan (włączona / wyłączona): zmienisz go w Ustawienia → Urządzenia.
 
+<a id="iu23"></a>
+
+## Kocioł gazowy przez IU23, tylko nasłuch (HYBRID)
+
+Pakiet **`trio_iu23`** (1.17.0, [issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11)). W HYBRID 8 sterownik rozmawia z kotłem przez interfejs **IU23** na D+ / D-
+(slave 21). Hub i tak tam słucha, więc odczyta kocioł bez bramki OpenTherm, dodatkowego sprzętu i bez wysyłania
+czegokolwiek. **Jeszcze niesprawdzony na urządzeniu** – dekoder przeszedł test na symulowanym ruchu zbudowanym z mapy ze
+zgłoszenia.
+
+| Encje | Status |
+|---|---|
+| zasilanie, powrót, delta T, temperatura CWU, modulacja, nastawa CWU, płomień, CWU aktywna, połączenie | widoczne w nagraniach |
+| CO aktywne, usterka, zezwolenie CO, zezwolenie CWU, rejestr 17 (może kod usterki) | kandydaci |
+| temperatura zewnętrzna, limity CO / CWU, CO2 aktywne, diagnostyka | kandydaci, domyślnie wyłączone |
+
+- Nie ma własnego UART: załaduj go obok pakietu, który słucha na D+ / D-, i ustaw `iu_uart_id`: `dd_uart` (domyślnie,
+  pakiety `dd_`) albo `zl_uart` (`zone_listen` na D+ / D-). Nie na magistrali A26, tam slave 21 to inne urządzenie.
+- Nazwy: dodaj jeden plik `packages/lang/iu_xx.yaml`. Przykład HYBRID ładuje oba; w przykładach ELECTRIC i zone-listen są
+  zakomentowane, z opisem, kiedy ich użyć.
+- *Nastawa CWU* to wartość zapisywana przez sterownik: 10 °C w spoczynku, nastawa A26 + 3 °C na starcie CWU, potem nastawa A26.
+- Nastawa CO **nie jest jeszcze znana**. Każdy rejestr i cewka bez encji trafia do logu (tag `iu23`) przy każdej zmianie, więc log
+  jednego cyklu CO na gazie powinien ją pokazać. Wszystkie wartości: [mapa rejestrów](trio-hydro-register-map.pl.md#iu23).
+- Karty nie korzystają z tych encji.
+
 ## Co zrobiłby tester
 
 1. **Najpierw część elektryczna, tylko odczyt.** Moduł RS485 na F1 / F2 równolegle (tylko słucha), jak w

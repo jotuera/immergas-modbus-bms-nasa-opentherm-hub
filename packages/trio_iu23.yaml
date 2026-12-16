@@ -1,0 +1,388 @@
+# Immergas TRIO HYDRO HYBRID - package "trio_iu23": the gas boiler behind the IU23 interface, listen only (issue #11)
+# On a TRIO HYDRO HYBRID the controller (Modbus master on D+ / D-, X102) talks to the boiler through the IU23 interface
+# (slave 21). This package decodes those frames: flow, return, DHW temperature, modulation, DHW setpoint, flame, CH / DHW
+# active and a few candidates. It never sends anything and needs no extra hardware.
+# It has NO UART of its own: it reads along on the one that already listens on D+ / D-. Load it next to that package and
+# set iu_uart_id:
+#   dd_uart (default) - the D+/D- packages (dd_core + dd_engine), as in the TRIO HYDRO examples;
+#   zl_uart           - zone_listen, when zone_listen is the one connected to D+ / D- (9600 baud).
+# NOT on the A26 bus (T+ / T-): the controller is slave 21 there too, but with other registers.
+# The values are OpenTherm Data-IDs in Modbus form: docs/trio-hydro-register-map.md. "candidate" in a name = fits the
+# OpenTherm order but is not confirmed yet. A register or coil that has no entity here is written to the log (tag iu23):
+# the CH setpoint is still unknown, so a log of a heating cycle on gas helps to find it.
+# Part of jotuera/immergas-modbus-bms-nasa-opentherm-hub (PolyForm Noncommercial 1.0.0). Loaded by the main YAML through `packages:`.
+# Substitutions and ids start with iu_. Names: packages/lang/iu_xx.yaml. The default prefix has no " - ", so the cards do
+# not take these entities for those of the OpenTherm packages.
+
+substitutions:
+  iu_name_prefix: "Immergas IU23 "
+  iu_uart_id: dd_uart          # the UART that listens on D+ / D-: dd_uart or zl_uart
+  iu_address: "21"             # Modbus address of the IU23
+  iu_timeout_s: "120"          # no answer from the IU23 for this long = not connected, values unknown
+
+uart:
+  - id: !extend ${iu_uart_id}
+    debug:
+      direction: RX            # a copy of the bytes the other package reads; nothing is taken away from it
+      after:
+        timeout: 5ms
+        bytes: 256
+      sequence:
+        - lambda: |-
+            auto &buf = id(iu_buf);
+            const uint32_t now = millis();
+            // leftovers older than 200 ms belong to no frame
+            if (now - id(iu_last_rx) > 200) buf.clear();
+            id(iu_last_rx) = now;
+            buf.insert(buf.end(), bytes.begin(), bytes.end());
+
+            auto crc_ok = [&](size_t o, size_t n) -> bool {
+              uint16_t c = 0xFFFF;
+              for (size_t i = 0; i < n - 2; i++) {
+                c ^= buf[o + i];
+                for (int b = 0; b < 8; b++) c = (c & 1) ? (c >> 1) ^ 0xA001 : c >> 1;
+              }
+              return buf[o + n - 2] == (c & 0xFF) && buf[o + n - 1] == (c >> 8);
+            };
+            // coils share the table with the registers: key 0x4000 + number
+            auto note = [&](uint16_t key, uint16_t v, bool known, bool write) {
+              auto it = id(iu_vals).find(key);
+              const bool is_new = it == id(iu_vals).end();
+              if (!is_new && it->second == v) return;
+              id(iu_vals)[key] = v;
+              if (!known) ESP_LOGI("iu23", "%s without an entity: %s %u = %u (0x%04X)", write ? "write" : "value",
+                                   key & 0x4000 ? "coil" : "register", key & 0x3FFF, v, v);
+            };
+            auto note_reg = [&](uint16_t reg, uint16_t v, bool write) {
+              if (reg >= 256) {
+                if (!id(iu_wrong_bus)) ESP_LOGW("iu23", "register %u is not an IU23 one - is iu_uart_id on the A26 bus (T+ / T-)?", reg);
+                id(iu_wrong_bus) = true;
+                return;
+              }
+              if (reg == 17 && v != 0) ESP_LOGW("iu23", "register 17 = %u (0x%04X): fault code? Please report it with the code on the display", v, v);
+              note(reg, v, reg == 2 || (reg >= 11 && reg <= 18), write);
+            };
+            auto note_coil = [&](uint16_t coil, uint16_t v, bool write) {
+              if (coil >= 256) return;
+              note(0x4000 + coil, v, coil == 1 || coil == 2 || (coil >= 49 && coil <= 52) || coil == 54 || coil == 55, write);
+            };
+
+            size_t o = 0, keep = SIZE_MAX;   // keep = first byte of a frame that may still be arriving
+            while (o + 2 <= buf.size()) {
+              const size_t have = buf.size() - o;
+              if (buf[o] != ${iu_address}) { o++; continue; }
+              const uint8_t fc = buf[o + 1];
+              const bool open = id(iu_q_fc) != 0 && now - id(iu_q_ms) < 1000;
+              size_t len = 0;                // length of a valid frame at o
+              bool wait = false, reply = false;
+              if (fc == 1 || fc == 3) {
+                const uint16_t q = id(iu_q_cnt);
+                const size_t want = fc == 1 ? (q + 7) / 8 : 2 * (size_t) q;
+                // the reply to the open request first: the byte count decides, the CRC confirms
+                if (open && fc == id(iu_q_fc) && (have < 3 || buf[o + 2] == want)) {
+                  if (have < want + 5) wait = true;
+                  else if (crc_ok(o, want + 5)) { len = want + 5; reply = true; }
+                }
+                if (!wait && len == 0) {
+                  if (have < 8) wait = true;
+                  else if (crc_ok(o, 8)) len = 8;
+                }
+              } else if (fc == 5 || fc == 6) {
+                if (have < 8) wait = true;
+                else if (crc_ok(o, 8)) len = 8;
+              } else if (fc == 15 || fc == 16) {
+                if (have < 8) wait = true;
+                else {
+                  const size_t cnt = (buf[o + 4] << 8) | buf[o + 5], n = buf[o + 6];
+                  if (cnt >= 1 && cnt <= 123 && n == (fc == 15 ? (cnt + 7) / 8 : 2 * cnt)) {
+                    if (have < n + 9) wait = true;
+                    else if (crc_ok(o, n + 9)) len = n + 9;
+                  }
+                  if (len == 0 && crc_ok(o, 8)) { len = 8; wait = false; }
+                }
+              } else if (fc == 0x81 || fc == 0x83) {
+                if (have < 5) wait = true;
+                else if (crc_ok(o, 5)) len = 5;
+              }
+              if (len == 0) {
+                if (wait && keep == SIZE_MAX) keep = o;
+                o++;
+                continue;
+              }
+
+              const uint8_t *f = buf.data() + o;
+              id(iu_frames) += 1;
+              if (fc == 1 || fc == 3) {
+                if (!reply) {
+                  id(iu_q_fc) = fc; id(iu_q_ms) = now;
+                  id(iu_q_reg) = (f[2] << 8) | f[3]; id(iu_q_cnt) = (f[4] << 8) | f[5];
+                } else {
+                  id(iu_q_fc) = 0; id(iu_seen) = true; id(iu_last_ms) = now;
+                  for (uint16_t i = 0; i < id(iu_q_cnt); i++) {
+                    if (fc == 3) note_reg(id(iu_q_reg) + i, (f[3 + 2 * i] << 8) | f[4 + 2 * i], false);
+                    else note_coil(id(iu_q_reg) + i, (f[3 + (i >> 3)] >> (i & 7)) & 1, false);
+                  }
+                }
+              } else if (fc == 6) {                              // request and reply are the same
+                note_reg((f[2] << 8) | f[3], (f[4] << 8) | f[5], true);
+              } else if (fc == 5) {
+                note_coil((f[2] << 8) | f[3], f[4] == 0xFF ? 1 : 0, true);
+              } else if (fc == 15 && len > 8) {
+                const uint16_t reg = (f[2] << 8) | f[3], cnt = (f[4] << 8) | f[5];
+                for (uint16_t i = 0; i < cnt; i++) note_coil(reg + i, (f[7 + (i >> 3)] >> (i & 7)) & 1, true);
+              } else if (fc == 16 && len > 8) {
+                const uint16_t reg = (f[2] << 8) | f[3], cnt = (f[4] << 8) | f[5];
+                for (uint16_t i = 0; i < cnt; i++) note_reg(reg + i, (f[7 + 2 * i] << 8) | f[8 + 2 * i], true);
+              } else if (fc & 0x80) {
+                id(iu_q_fc) = 0;
+              }
+              o += len;
+              keep = SIZE_MAX;
+            }
+            if (keep != SIZE_MAX) o = keep;
+            buf.erase(buf.begin(), buf.begin() + std::min(o, buf.size()));
+
+globals:
+  - {id: iu_buf, type: "std::vector<uint8_t>", restore_value: no}
+  - {id: iu_vals, type: "std::map<uint16_t, uint16_t>", restore_value: no}
+  - {id: iu_frames, type: uint32_t, restore_value: no, initial_value: "0"}
+  - {id: iu_last_rx, type: uint32_t, restore_value: no, initial_value: "0"}
+  - {id: iu_last_ms, type: uint32_t, restore_value: no, initial_value: "0"}      # last answer of the IU23
+  - {id: iu_seen, type: bool, restore_value: no, initial_value: "false"}
+  - {id: iu_wrong_bus, type: bool, restore_value: no, initial_value: "false"}
+  - {id: iu_q_fc, type: uint8_t, restore_value: no, initial_value: "0"}           # open read request, 0 = none
+  - {id: iu_q_ms, type: uint32_t, restore_value: no, initial_value: "0"}
+  - {id: iu_q_reg, type: uint16_t, restore_value: no, initial_value: "0"}
+  - {id: iu_q_cnt, type: uint16_t, restore_value: no, initial_value: "0"}
+
+sensor:
+  - platform: template
+    id: iu_flow_temp
+    name: "${iu_name_prefix}${n_iu_flow_temp}"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 5s
+    lambda: |-
+      auto it = id(iu_vals).find(11);
+      if (!id(iu_online).state || it == id(iu_vals).end() || it->second == 0x7FFF || it->second == 0x8000) return NAN;
+      return (int16_t) it->second / 256.0f;
+  - platform: template
+    id: iu_return_temp
+    name: "${iu_name_prefix}${n_iu_return_temp}"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 5s
+    lambda: |-
+      auto it = id(iu_vals).find(12);
+      if (!id(iu_online).state || it == id(iu_vals).end() || it->second == 0x7FFF || it->second == 0x8000) return NAN;
+      return (int16_t) it->second / 256.0f;
+  - platform: template
+    id: iu_delta_t
+    name: "${iu_name_prefix}${n_iu_delta_t}"
+    unit_of_measurement: "K"
+    state_class: measurement
+    accuracy_decimals: 1
+    icon: mdi:thermometer-lines
+    update_interval: 5s
+    lambda: return id(iu_flow_temp).state - id(iu_return_temp).state;
+  - platform: template
+    id: iu_dhw_temp
+    name: "${iu_name_prefix}${n_iu_dhw_temp}"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 5s
+    lambda: |-
+      auto it = id(iu_vals).find(13);
+      if (!id(iu_online).state || it == id(iu_vals).end() || it->second == 0x7FFF || it->second == 0x8000) return NAN;
+      return (int16_t) it->second / 256.0f;
+  - platform: template
+    id: iu_modulation
+    name: "${iu_name_prefix}${n_iu_modulation}"
+    unit_of_measurement: "%"
+    icon: mdi:fire
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 5s
+    lambda: |-
+      auto it = id(iu_vals).find(18);
+      if (!id(iu_online).state || it == id(iu_vals).end() || it->second == 0x7FFF || it->second == 0x8000) return NAN;
+      return (int16_t) it->second / 256.0f;
+  - platform: template
+    id: iu_dhw_setpoint
+    name: "${iu_name_prefix}${n_iu_dhw_setpoint}"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 5s
+    lambda: |-
+      // written by the controller: 10 °C at rest, A26 setpoint + 3 K at the start of DHW, then the A26 setpoint
+      auto it = id(iu_vals).find(2);
+      if (!id(iu_online).state || it == id(iu_vals).end() || it->second == 0x7FFF || it->second == 0x8000) return NAN;
+      return (int16_t) it->second / 256.0f;
+  - platform: template
+    id: iu_outdoor_temp
+    name: "${iu_name_prefix}${n_iu_outdoor_temp}"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 5s
+    disabled_by_default: true
+    lambda: |-
+      // 0x7FFF = no probe on the boiler
+      auto it = id(iu_vals).find(14);
+      if (!id(iu_online).state || it == id(iu_vals).end() || it->second == 0x7FFF || it->second == 0x8000) return NAN;
+      return (int16_t) it->second / 256.0f;
+  - platform: template
+    id: iu_dhw_max
+    name: "${iu_name_prefix}${n_iu_dhw_max}"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    entity_category: diagnostic
+    disabled_by_default: true
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto it = id(iu_vals).find(15);
+      if (!id(iu_online).state || it == id(iu_vals).end()) return NAN;
+      return (int8_t) (it->second >> 8);
+  - platform: template
+    id: iu_dhw_min
+    name: "${iu_name_prefix}${n_iu_dhw_min}"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    entity_category: diagnostic
+    disabled_by_default: true
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto it = id(iu_vals).find(15);
+      if (!id(iu_online).state || it == id(iu_vals).end()) return NAN;
+      return (int8_t) (it->second & 0xFF);
+  - platform: template
+    id: iu_ch_max
+    name: "${iu_name_prefix}${n_iu_ch_max}"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    entity_category: diagnostic
+    disabled_by_default: true
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto it = id(iu_vals).find(16);
+      if (!id(iu_online).state || it == id(iu_vals).end()) return NAN;
+      return (int8_t) (it->second >> 8);
+  - platform: template
+    id: iu_ch_min
+    name: "${iu_name_prefix}${n_iu_ch_min}"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    entity_category: diagnostic
+    disabled_by_default: true
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto it = id(iu_vals).find(16);
+      if (!id(iu_online).state || it == id(iu_vals).end()) return NAN;
+      return (int8_t) (it->second & 0xFF);
+  - platform: template
+    id: iu_reg17
+    name: "${iu_name_prefix}${n_iu_reg17}"
+    icon: mdi:alert-circle-outline
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: |-
+      auto it = id(iu_vals).find(17);
+      if (!id(iu_online).state || it == id(iu_vals).end()) return NAN;
+      return it->second;
+  - platform: template
+    id: iu_frames_ok
+    name: "${iu_name_prefix}${n_iu_frames}"
+    icon: mdi:check-network-outline
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(iu_frames);
+
+binary_sensor:
+  - platform: template
+    id: iu_online
+    name: "${iu_name_prefix}${n_iu_online}"
+    device_class: connectivity
+    entity_category: diagnostic
+    lambda: return id(iu_seen) && millis() - id(iu_last_ms) < ${iu_timeout_s} * 1000UL;
+  - platform: template
+    id: iu_flame
+    name: "${iu_name_prefix}${n_iu_flame}"
+    icon: mdi:fire
+    lambda: |-
+      auto it = id(iu_vals).find(0x4000 + 52);
+      if (!id(iu_online).state || it == id(iu_vals).end()) return {};
+      return it->second != 0;
+  - platform: template
+    id: iu_dhw_active
+    name: "${iu_name_prefix}${n_iu_dhw_active}"
+    icon: mdi:water-boiler
+    lambda: |-
+      auto it = id(iu_vals).find(0x4000 + 51);
+      if (!id(iu_online).state || it == id(iu_vals).end()) return {};
+      return it->second != 0;
+  - platform: template
+    id: iu_ch_active
+    name: "${iu_name_prefix}${n_iu_ch_active}"
+    icon: mdi:radiator
+    lambda: |-
+      auto it = id(iu_vals).find(0x4000 + 50);
+      if (!id(iu_online).state || it == id(iu_vals).end()) return {};
+      return it->second != 0;
+  - platform: template
+    id: iu_fault
+    name: "${iu_name_prefix}${n_iu_fault}"
+    device_class: problem
+    lambda: |-
+      auto it = id(iu_vals).find(0x4000 + 49);
+      if (!id(iu_online).state || it == id(iu_vals).end()) return {};
+      return it->second != 0;
+  - platform: template
+    id: iu_diagnostic
+    name: "${iu_name_prefix}${n_iu_diagnostic}"
+    entity_category: diagnostic
+    disabled_by_default: true
+    lambda: |-
+      auto it = id(iu_vals).find(0x4000 + 55);
+      if (!id(iu_online).state || it == id(iu_vals).end()) return {};
+      return it->second != 0;
+  - platform: template
+    id: iu_ch2_active
+    name: "${iu_name_prefix}${n_iu_ch2_active}"
+    icon: mdi:radiator
+    disabled_by_default: true
+    lambda: |-
+      auto it = id(iu_vals).find(0x4000 + 54);
+      if (!id(iu_online).state || it == id(iu_vals).end()) return {};
+      return it->second != 0;
+  - platform: template
+    id: iu_ch_enable
+    name: "${iu_name_prefix}${n_iu_ch_enable}"
+    entity_category: diagnostic
+    lambda: |-
+      auto it = id(iu_vals).find(0x4000 + 1);
+      if (!id(iu_online).state || it == id(iu_vals).end()) return {};
+      return it->second != 0;
+  - platform: template
+    id: iu_dhw_enable
+    name: "${iu_name_prefix}${n_iu_dhw_enable}"
+    entity_category: diagnostic
+    lambda: |-
+      auto it = id(iu_vals).find(0x4000 + 2);
+      if (!id(iu_online).state || it == id(iu_vals).end()) return {};
+      return it->second != 0;

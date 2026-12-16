@@ -1,0 +1,27 @@
+# Immergas IU23 (TRIO HYDRO HYBRID) - language file: Français
+# Entity names (n_iu_*) of packages/trio_iu23.yaml. Pick ONE iu_ language file in the packages list.
+# Changing the language renames the entities: Home Assistant then creates new entities (history stays on the old ones).
+
+substitutions:
+  n_iu_online: "Connexion"
+  n_iu_flow_temp: "Température de départ"
+  n_iu_return_temp: "Température de retour"
+  n_iu_delta_t: "Delta T (départ − retour)"
+  n_iu_dhw_temp: "Température ECS"
+  n_iu_modulation: "Modulation"
+  n_iu_dhw_setpoint: "Consigne ECS"
+  n_iu_flame: "Flamme"
+  n_iu_dhw_active: "ECS active"
+  n_iu_ch_active: "Chauffage actif (candidat)"
+  n_iu_fault: "Défaut (candidat)"
+  n_iu_diagnostic: "Événement de diagnostic (candidat)"
+  n_iu_ch2_active: "Chauffage 2 actif (candidat)"
+  n_iu_ch_enable: "Autorisation chauffage (candidat)"
+  n_iu_dhw_enable: "Autorisation ECS (candidat)"
+  n_iu_outdoor_temp: "Température extérieure (candidat)"
+  n_iu_dhw_max: "ECS max. (candidat)"
+  n_iu_dhw_min: "ECS min. (candidat)"
+  n_iu_ch_max: "Chauffage max. (candidat)"
+  n_iu_ch_min: "Chauffage min. (candidat)"
+  n_iu_reg17: "Registre 17 (peut-être le code défaut)"
+  n_iu_frames: "Trames OK"

@@ -4,7 +4,8 @@
 # IMG BUS <-> Modbus RTU slave, 9600 8N2, address 21-36 by 4 dip switches (default 21), powered from the IMG BUS,
 # wired on the remote terminals 44 / 41 instead of the CAR V2.
 # DO NOT USE (1.16.1): this package assumed that the IU23 serves the gas boiler BMS register map. Captures from a TRIO
-# HYDRO HYBRID 8 (issue #11) show a different map, based on OpenTherm Data-IDs: docs/trio-hydro-register-map.md. The
+# HYDRO HYBRID 8 (issue #11) show a different map, based on OpenTherm Data-IDs: docs/trio-hydro-register-map.md. On a
+# TRIO HYDRO HYBRID use trio_iu23 (listen only). The
 # file stays only so that existing configurations still compile.
 # Part of jotuera/immergas-modbus-bms-nasa-opentherm-hub (PolyForm Noncommercial 1.0.0). Loaded by the main YAML through `packages:`.
 

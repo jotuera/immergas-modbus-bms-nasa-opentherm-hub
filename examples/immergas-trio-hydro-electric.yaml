@@ -82,6 +82,7 @@ packages:
       # languages: every packages/lang/<package>_xx.yaml = cs de en es fr hu it nl pl pt sk
       - packages/lang/dd_en.yaml
       - packages/lang/f1f2_en.yaml
+      # - packages/lang/iu_en.yaml      # HYBRID, with trio_iu23
       # zone bus (the D+/D- packages of MAGIS: zone panel 0x29 / Dominus 0x33 protocol)
       - packages/dd_core.yaml
       - packages/dd_engine.yaml
@@ -93,6 +94,9 @@ packages:
       - packages/dd_heat_pump.yaml
       - packages/dd_boiler_info.yaml
       - packages/dd_diagnostics.yaml    # bus sniffer: the zone bus log for the map
+      # HYBRID wired like this, listening on the three buses without the OpenTherm gateway: the gas boiler behind the
+      # IU23 interface, listen only - uncomment it together with lang/iu_en (1.17.0)
+      # - packages/trio_iu23.yaml
       # F1 / F2 (read only: no f1f2_control, no f1f2_outing_targets)
       - packages/f1f2_core.yaml
       - packages/f1f2_indoor.yaml

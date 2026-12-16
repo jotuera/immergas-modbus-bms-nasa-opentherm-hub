@@ -5,8 +5,8 @@
 Back to [TRIO HYDRO](trio-hydro.md).
 
 Source: the bus captures and menu tests FrancescoC87 made on a **TRIO HYDRO HYBRID 8** (controller 8.11, A26 2.00),
-[issue #10](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/10) and [issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11), compared with the MAGIS map. **One unit, reading only** – the hub has no
-package for these registers yet. *cand.* = a candidate, not confirmed. Addresses are decimal, as sent in the frames.
+[issue #10](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/10) and [issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11), compared with the MAGIS map. **One unit, reading only** – the hub decodes
+the IU23 (package `trio_iu23`, 1.17.0), the A26 registers have no package yet. *cand.* = a candidate, not confirmed. Addresses are decimal, as sent in the frames.
 
 ## A26 bus – T+ / T- (X105)
 
@@ -151,7 +151,8 @@ The controller sends the limit to the outdoor unit as `0x428D` = `0x0100` + %. O
 ### IU23
 
 The IU23 does **not** use the gas boiler BMS map. Its registers are OpenTherm Data-IDs in Modbus form, and the coils are
-the status bits of Data-ID 0 in the same order.
+the status bits of Data-ID 0 in the same order. The package [`trio_iu23`](trio-hydro.md#iu23) turns them into entities,
+listen only.
 
 | Address | Meaning | Value | OpenTherm Data-ID |
 |---|---|---|---|

@@ -156,6 +156,7 @@ IMG-BUS remote bus of a boiler into a Modbus RTU slave: 9600 baud, 8N2, address 
 the IMG BUS (< 5 mA), no termination. `gb_iu23` assumed that it serves the register map of this page. Captures from a
 TRIO HYDRO HYBRID 8 ([issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11)) show a **different map**, based on OpenTherm Data-IDs, so **do not use
 `gb_iu23`** – it reads and writes registers the IU23 does not use. What is known: [IU23 registers](trio-hydro-register-map.md#iu23).
+On a TRIO HYDRO HYBRID the hub can listen to it: [`trio_iu23`](trio-hydro.md#iu23).
 To control such a boiler today, use the [OpenTherm packages](opentherm-hub.md). A CAR-BUS boiler (CAR V2 shows *VER PC*)
 has no IMG BUS for the IU23.
 

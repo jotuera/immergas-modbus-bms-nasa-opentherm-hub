@@ -156,8 +156,8 @@ przełącznik *Żądanie grzania* z `gb_core` wysyła wtedy wybrane żądanie.
 magistralę pilota IMG-BUS kotła na slave Modbus RTU: 9600 bodów, 8N2, adres 21–36 czterema dipswitchami, zasilany z IMG
 BUS (< 5 mA), bez terminacji. `gb_iu23` zakładał, że wystawia mapę rejestrów z tej strony. Nagrania z TRIO HYDRO HYBRID 8
 ([issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11)) pokazują **inną mapę**, opartą na Data-ID OpenTherm, więc **nie używaj `gb_iu23`** – czyta i zapisuje
-rejestry, których IU23 nie używa. Co wiadomo: [rejestry IU23](trio-hydro-register-map.pl.md#iu23). Takim kotłem na razie
-steruj [pakietami OpenTherm](opentherm-hub.pl.md). Kocioł z CAR-BUS (CAR V2 pokazuje *VER PC*) nie ma IMG BUS dla IU23.
+rejestry, których IU23 nie używa. Co wiadomo: [rejestry IU23](trio-hydro-register-map.pl.md#iu23). W TRIO HYDRO HYBRID
+hub może go podsłuchiwać: [`trio_iu23`](trio-hydro.pl.md#iu23). Takim kotłem na razie steruj [pakietami OpenTherm](opentherm-hub.pl.md). Kocioł z CAR-BUS (CAR V2 pokazuje *VER PC*) nie ma IMG BUS dla IU23.
 
 **Watchdog.** Ponad 30 s bez ramki od mastera: **E144** „BMS offline” (SUP, EXT) albo błąd **100** (PRO); kasuje się
 sam przy pierwszej poprawnej ramce. Szybkie odpytywanie co 10 s.

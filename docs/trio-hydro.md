@@ -120,6 +120,30 @@ on the MAGIS, with these differences (details in the [F1/F2 PDU map](ff-nasa-pdu
 - **Hidden by default** (1.15.0): *Water Pump* (`0x4089`, stays 0 on a TRIO).
 - Existing entities in Home Assistant keep their enabled / disabled state: change them under Settings → Devices.
 
+<a id="iu23"></a>
+
+## Gas boiler through the IU23, listen only (HYBRID)
+
+Package **`trio_iu23`** (1.17.0, [issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11)). On a HYBRID 8 the controller talks to the boiler through the **IU23** interface on
+D+ / D- (slave 21). The hub already listens there, so it can read the boiler without an OpenTherm gateway, extra hardware
+or a single frame sent. **Not tested on a unit yet** – the decoder was checked on simulated traffic built from the map
+of the issue.
+
+| Entities | Status |
+|---|---|
+| flow, return, delta T, DHW temperature, modulation, DHW setpoint, flame, DHW active, connection | seen in the captures |
+| CH active, fault, CH enable, DHW enable, register 17 (maybe the fault code) | candidates |
+| outdoor temperature, CH / DHW limits, CH2 active, diagnostic | candidates, disabled by default |
+
+- It has no UART of its own: load it next to the package that listens on D+ / D- and set `iu_uart_id`: `dd_uart` (default,
+  the `dd_` packages) or `zl_uart` (`zone_listen` on D+ / D-). Not on the A26 bus, where slave 21 is another device.
+- Names: add one `packages/lang/iu_xx.yaml`. The HYBRID example loads both; in the ELECTRIC and zone-listen examples they
+  are commented out, with a note when to use them.
+- *DHW setpoint* is what the controller writes: 10 °C at rest, the A26 setpoint + 3 °C when DHW starts, then the A26 setpoint.
+- The CH setpoint is **not known yet**. Every register and coil without an entity is written to the log (tag `iu23`) with each change,
+  so the log of one heating cycle on gas should show it. All values: [register map](trio-hydro-register-map.md#iu23).
+- The cards do not use these entities.
+
 ## What a tester would do
 
 1. **Electric part first, read only.** The RS485 unit on F1 / F2 in parallel (it only listens), as on the

@@ -65,3 +65,7 @@ packages:
     refresh: 1d
     files:
       - packages/zone_listen.yaml   # passive Modbus RTU listener (no TX pin)
+      # HYBRID, only when this listener is on D+ / D- (zl_baud_rate "9600"): the gas boiler behind the IU23 interface;
+      # also add iu_uart_id: zl_uart to the substitutions (1.17.0)
+      # - packages/lang/iu_en.yaml
+      # - packages/trio_iu23.yaml
