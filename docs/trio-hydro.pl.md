@@ -21,9 +21,9 @@ Według instrukcji Immergasa *TRIO HYDRO 5-8-12*, *TRIO HYDRO sistema HYBRID 5-8
 | Połączenie | Protokół | Co pokazują instrukcje | Hub |
 |---|---|---|---|
 | Jednostka zewnętrzna UE HYDRO HP ↔ płytka interfejsu jednostki zewnętrznej (A22) | **Samsung NASA, F1 / F2** | zaciski F1 / F2, przyciski K1–K4 z wyświetlaczem 7-segmentowym (Tx / Rx), błędy 101 / 201 / 202 / 203 – monoblok Samsung EHS | pakiety `f1f2_`, najpierw nasłuch (jak w MAGIS PRO / COMBO V2) |
-| Jednostka wewnętrzna ↔ kocioł (tylko HYBRID) | **OpenTherm**, zaciski kotła 41 – 44 | „Comunicazione OT con caldaia” | pakiety `ot_` jako **bramka**: jednostka wewnętrzna zostaje masterem, hub siedzi pośrodku |
+| Jednostka wewnętrzna ↔ kocioł (tylko HYBRID) | **OpenTherm**, zaciski kotła 41 – 44 | „Comunicazione OT con caldaia”; w HYBRID 8 sterownik rozmawia z konwerterem **IU23** po D+ / D- (slave 21), a IU23 z kotłem (issue #11) | pakiety `ot_` jako **bramka**: jednostka wewnętrzna zostaje masterem, hub siedzi pośrodku |
 | Jednostka wewnętrzna ↔ urządzenia strefowe (panel strefy, czujnik T / H, Dominus V2) – **D+ / D- / GND, X102** | **Modbus RTU, 9600 8E1**, jednostka wewnętrzna = master | adres panelu strefy **41** (strefa 1) / **42** (strefa 2), czujniki T / H 131 / 132 | hipoteza: ten sam protokół panelu strefy (0x29), który hub emuluje na D+ / D- w MAGIS (pakiety `dd_`) |
-| Jednostka wewnętrzna ↔ panel A26 – **T+ / T-, X105** (+Vdc / GND zasilają A26) | **Modbus RTU, 19200 8E1**, A26 = slave 21 (potwierdził tester, issue #8) | płyta jednostki wewnętrznej przedstawia się jako MAGIS PRO V2 (*Modello PdC* = Pro 9 V2, oprogramowanie 8.11), w którym T- / T+ to port BMS (9600 8N2) | A26 jest tu pewnie masterem: **tylko nasłuch** (`zone_listen`), bez mastera `tt_` obok |
+| Jednostka wewnętrzna ↔ panel A26 – **T+ / T-, X105** (+Vdc / GND zasilają A26) | **Modbus RTU, 19200 8E1**, **A26 = master**, jednostka wewnętrzna = slave 21 (issues #8, #10) | płyta jednostki wewnętrznej przedstawia się jako MAGIS PRO V2 (*Modello PdC* = Pro 9 V2, oprogramowanie 8.11), w którym T- / T+ to port BMS (9600 8N2) | **tylko nasłuch** (`zone_listen`), bez mastera `tt_` obok; [mapa rejestrów](trio-hydro-register-map.pl.md) |
 | Płytka interfejsu A22 ↔ płytka główna | Modbus RS485, wewnętrzny | błąd 111 „Errore di comunicazione MODBUS” | nieużywany |
 
 Jednostka wewnętrzna ma też parametr *Definizione impianto → Supervisione impianto = NO / Domin / BMS*. Instrukcje nie
@@ -135,12 +135,15 @@ w MAGIS, z tymi różnicami (szczegóły w [mapie PDU F1/F2](ff-nasa-pdu-map.pl.
    Konfiguracja: *Magistrala panelu A26 (T+ / T-), tylko nasłuch* powyżej – pakiet `zone_listen`, UART nie ma pinu
    TX. Znajduje ramki po CRC Modbus i loguje każde odpytanie raz (`POLL`), każdy zapis (`WRITE`) i każdą zmianę
    rejestru (`CHG`) z adresem urządzenia.
-   - T+ / T- w TRIO: 19200 8E1, A26 = slave 21 (domyślnie w przykładzie, potwierdzone w issue #8); D+ / D-:
+   - T+ / T- w TRIO: 19200 8E1, jednostka wewnętrzna odpowiada jako slave 21 (domyślnie w przykładzie); D+ / D-:
      `zl_baud_rate: "9600"`.
    - *Valid frames* rośnie, a *Junk bytes* stoi blisko 0 = ustawienia są dobre. Jeśli nie, zamień A / B, potem
      spróbuj drugiej prędkości, potem `zl_parity: NONE`.
    - Zostaw go na ~30 min bez dotykania, naciśnij *Dump register table*, potem zmieniaj na A26 jedną rzecz naraz i
      zapisuj godzinę.
+   - Płytka z pinem kierunku (DE / RE), np. Waveshare ESP32-S3-RS485-CAN (GPIO21): trzymaj ten pin **w stanie niskim od
+     startu**. Niepodłączony może sprawić, że płytka nadaje i zakłóca magistralę. M5Stack Isolated RS485 Unit go nie ma.
+   - Co już wiadomo: [mapa rejestrów TRIO HYDRO](trio-hydro-register-map.pl.md).
    - F1 / F2 już na porcie B tego samego AtomS3: dodaj `packages/zone_listen.yaml` do tamtej konfiguracji.
 
 Co nagrać: [Zbieranie logów](collecting-logs.pl.md).

@@ -32,7 +32,7 @@ Port: 9600 baud, 8E1, slave address 1.
 | VICTRIX SUPERIOR 2021, VICTRIX ZEUS Superior 25 / 30 / 35 | `gb_superior` | D+ / D−, jumper X40 stays | MENU / Service / Modbus, Type = Bms (code 1122); boiler board FW 1.05+, display FW 1.31+ |
 | VICTRIX EXTRA (28 / 32, 12 / 24 / 35 PLUS) | `gb_extra` | D+ / D−, X40 stays | P.18 = 2 (BMS), P.11 = 1 (code 69) |
 | VICTRIX PRO V2 EU (and its simple cascade) | `gb_pro` | **T+ / T−** of terminal block A38, X40 removed | nothing to switch on (code 123 only for the port) |
-| **IMG-BUS boilers through the IU23 interface** (VICTRIX ZEUS, ZEUS SUPERIOR, EXA, TERA, OMNIA, HERCULES (MINI) CONDENSING, MAIOR TT, KW TT, ARES CONDENSING 32 …) – *hypothesis* | `gb_iu23` | IU23 (kit 3.029912) on the remote terminals **44 / 41** instead of the CAR V2; the hub on its RS485 A / B | nothing in the boiler; IU23 dip switches = address 21–36 (all OFF = 21); port 9600 **8N2** |
+| **IMG-BUS boilers through the IU23 interface** (VICTRIX ZEUS, ZEUS SUPERIOR, EXA, TERA, OMNIA, HERCULES (MINI) CONDENSING, MAIOR TT, KW TT, ARES CONDENSING 32 …) – **not supported yet, see below** | `gb_iu23` (do not use) | IU23 (kit 3.029912) on the remote terminals **44 / 41** instead of the CAR V2; the hub on its RS485 A / B | nothing in the boiler; IU23 dip switches = address 21–36 (all OFF = 21); port 9600 **8N2** |
 | **MAGIS M TOP** heat pump (R290, E-BOX TOP) | `gb_mtop` | **BMS+ / BMS−** of the E-BOX TOP (A13), termination dip switch SW1.2 | panel menu P: P021 = On (control), P022 = 1, P023 = 3 (9600), P024 = 1 (even / 1) – check P023 / P024 first, users found 2400 baud at delivery; **firmware v2.0** of the E-BOX TOP / Nexis needed (v1.0x does not answer) – read the warning below |
 
 The older VICTRIX PRO 2 ErP is not on this list: its manuals describe no Modbus, OpenTherm or IMG BUS, only an on/off
@@ -72,15 +72,14 @@ is one. **Heating** then needs the *Heat request (CH)* switch on – drive it fr
      - packages/gb_control.yaml
      - packages/gb_status.yaml
      - packages/gb_sensors.yaml
-     - packages/gb_superior.yaml       # or gb_extra / gb_pro / gb_mtop / gb_iu23
+     - packages/gb_superior.yaml       # or gb_extra / gb_pro / gb_mtop
      - packages/gb_curve.yaml          # optional: weather curve in the hub
      - packages/gb_programs.yaml       # optional: CH / DHW programs, anti-legionella, vacation, summer / winter
      - packages/gb_boiler_params.yaml  # optional: boiler model / interface + service reminder
    ```
 
    - **Exactly one model package:** `gb_superior` (VICTRIX SUPERIOR 2021 / ZEUS Superior 25–35), `gb_extra`
-     (VICTRIX EXTRA), `gb_pro` (VICTRIX PRO V2 EU), `gb_mtop` (MAGIS M TOP heat pump) or `gb_iu23` (an IMG-BUS boiler
-     through the IU23 interface).
+     (VICTRIX EXTRA), `gb_pro` (VICTRIX PRO V2 EU), or `gb_mtop` (MAGIS M TOP heat pump).
    - `gb_curve` only when the hub should compute the flow setpoint from the outdoor probe; otherwise Home Assistant
      sets *CH flow setpoint*.
 4. **Check the pins** (`substitutions:` at the top) if your board is not an AtomS3 Lite with the unit in its Grove port.
@@ -96,7 +95,7 @@ is one. **Heating** then needs the *Heat request (CH)* switch on – drive it fr
 | `gb_control` | *Operating mode* (Standby / DHW only / Heating / Heating + DHW), *CH flow setpoint* (514), *DHW setpoint* (515), *Fault reset* (257 = 0xAA55) |
 | `gb_status` | state bits (flame, CH / DHW pump, CH / DHW / frost allowed, special function, resettable / locked fault), fault code and text (the Immergas fault texts of D+/D- and T-/T+, 11 languages; 144 and 100 = BMS link), the boiler's CH / DHW limits, port configuration |
 | `gb_sensors` | flow, return, DHW, outdoor, modulation, calculated flow, temperature after the separator (HVDT) |
-| `gb_superior` / `gb_extra` / `gb_pro` / `gb_mtop` / `gb_iu23` | the model extras below – load exactly one |
+| `gb_superior` / `gb_extra` / `gb_pro` / `gb_mtop` | the model extras below – load exactly one |
 | `gb_curve` (optional) | weather curve in the hub: every minute the CH flow setpoint from the boiler's outdoor probe, between two points, clamped to the boiler limits |
 | `gb_programs` (optional, with `gb_curve`) | the programs of a room unit run in the hub: CH program AUTO (4 calendars × 4 ranges, a calendar per weekday; Eco lowers the flow – the curve or the setpoint – or drops the heat request), DHW program (Comfort / Eco DHW setpoint), anti-legionella (weekly / daily at 02:00, held 20 min), vacation (Standby / DHW only until a date), automatic Summer / Winter by the 24 h outdoor mean |
 | `gb_computed` (optional) | delta T, mean loop temperature, flow minus the CH setpoint (514) and minus the calculated flow, flow minus HVDT, *Condensing operation* (return below `gb_dew_point`, 55 °C), burner power (measured heat from a model add-on, else from the modulation with `gb_boiler_kw` / `gb_min_modulation`), *Operating state* as one text |
@@ -152,14 +151,13 @@ and bit4 silent mode; 513 max. power (0–1000 = 0–100 %); 773 pressure in **0
 > one block, so **do not run `gb_mtop` on an M TOP until this is solved**. If you have an M TOP, please report your
 > result in the forum thread.
 
-**IU23 – IMG-BUS boilers (hypothesis).** The Immergas IU23 interface (kit 3.029912, instructions 1.043047) turns the
+**IU23 – IMG-BUS boilers: not supported yet.** The Immergas IU23 interface (kit 3.029912, instructions 1.043047) turns the
 IMG-BUS remote bus of a boiler into a Modbus RTU slave: 9600 baud, 8N2, address 21–36 by four dip switches, powered from
-the IMG BUS (< 5 mA), no termination. Its instructions do not list the registers. The Immergas System Manager
-(3.021522, chapter 8.2) connects the BMS boilers and the IU23 boilers with the same slave address 21, the same 8N2 frame
-and the same functions – CH / DHW mode, flow setpoint, DHW setpoint, remote reading of parameters and faults – so the
-IU23 most likely serves this same register map. `gb_iu23` loads only the common registers (state, control, setpoints,
-fault, temperatures, modulation) with 8N2 and address 21; the model extras stay out until a module shows which
-registers answer. Not confirmed on a module yet. A CAR-BUS boiler (CAR V2 shows *VER PC*) has no IMG BUS for the IU23.
+the IMG BUS (< 5 mA), no termination. `gb_iu23` assumed that it serves the register map of this page. Captures from a
+TRIO HYDRO HYBRID 8 ([issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11)) show a **different map**, based on OpenTherm Data-IDs, so **do not use
+`gb_iu23`** – it reads and writes registers the IU23 does not use. What is known: [IU23 registers](trio-hydro-register-map.md#iu23).
+To control such a boiler today, use the [OpenTherm packages](opentherm-hub.md). A CAR-BUS boiler (CAR V2 shows *VER PC*)
+has no IMG BUS for the IU23.
 
 **Watchdog.** More than 30 s without a frame from the master: **E144** "BMS offline" (SUP, EXT) or fault **100**
 (PRO); it clears by itself at the first correct frame. The fast poll runs every 10 s.

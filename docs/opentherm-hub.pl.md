@@ -81,8 +81,8 @@ dla adaptera działającego odwrotnie.
 > dopóki nie ustawisz **P7 = 2** (pilot innej firmy) i nie wyłączysz i włączysz zasilania – jeszcze niepotwierdzone.
 > Źródło: [OTGateway #284](https://github.com/Laxilef/OTGateway/issues/284), instrukcja CAR V2 1.038958 (dane techniczne).
 >
-> Kocioł IMG-BUS da się też obsłużyć po Modbusie przez interfejs Immergas **IU23** – patrz
-> [Kotły gazowe po Modbus BMS](gas-boiler-bms.pl.md) (`gb_iu23`, hipoteza).
+> Interfejs Immergas **IU23** zamienia IMG BUS na Modbus. Hub go jeszcze nie obsługuje; jego rejestry idą za Data-ID
+> OpenTherm – patrz [rejestry IU23](trio-hydro-register-map.pl.md#iu23).
 
 OpenTherm nie ma polaryzacji. Płytka Master idzie na zaciski OpenTherm kotła (tam, gdzie był CAR V2 / Dominus),
 płytka Slave (bramka) na dwa przewody pilota.

@@ -3,11 +3,16 @@
 # RTU line; the default 9600 8E1 fits the Immergas D+ / D- buses; the A26 bus on a TRIO HYDRO is 19200 8E1 (issue #8). The UART has NO TX pin, so the hub cannot send anything - no resistor either, the
 # listener taps the line in parallel.
 # What it does:
-#   - splits the byte stream into frames by their Modbus CRC (works even when two frames arrive in one chunk);
+#   - splits the byte stream into frames by the length each Modbus function must have, confirmed by the CRC (works even
+#     when two frames arrive in one chunk; 1.16.1: a frame whose last CRC byte is 00 is no longer cut one byte short);
 #   - logs every new poll (slave, function, first register, count) once, every write (FC 06 / 16) and every change
 #     of a register value, with the slave address - so the map can be built from the log;
+#   - the same for coils (FC 01 / 02 / 05 / 15, 1.16.1): the first value and every change, as "coil";
 #   - optionally logs every frame in hex ("Log raw frames");
 #   - counts valid frames and bytes that fit no frame: many junk bytes and no frames = wrong baud rate / parity / A-B.
+# Boards with a direction (DE / RE) pin, e.g. Waveshare ESP32-S3-RS485-CAN (GPIO21): hold that pin LOW from boot with a
+#   GPIO output / switch. A floating pin can make the board drive the bus and disturb it (seen on a MAGIS M TOP: error 31
+#   on the panel until the board was unplugged). The M5Stack Isolated RS485 Unit has no such pin.
 # Part of jotuera/immergas-modbus-bms-nasa-opentherm-hub (PolyForm Noncommercial 1.0.0). Loaded by the main YAML through `packages:`.
 # Substitutions, ids and log tag start with zl_ so it can sit next to the other packages on one device.
 
@@ -43,9 +48,9 @@ uart:
               }
               return c;
             };
-            // leftovers older than 500 ms belong to no frame
+            // leftovers older than 200 ms belong to no frame
             uint32_t now = millis();
-            if (!buf.empty() && now - id(zl_last_ms) > 500) { id(zl_junk) += buf.size(); buf.clear(); }
+            if (!buf.empty() && now - id(zl_last_ms) > 200) { id(zl_junk) += buf.size(); buf.clear(); }
             id(zl_last_ms) = now;
             buf.insert(buf.end(), bytes.begin(), bytes.end());
 
@@ -61,16 +66,68 @@ uart:
               }
             };
 
+            auto crc_ok = [&](size_t o, size_t n) -> bool {
+              if (n < 4 || n > 256 || o + n > buf.size()) return false;
+              uint16_t c = crc16(buf.data() + o, n - 2);
+              return buf[o + n - 2] == (c & 0xFF) && buf[o + n - 1] == (c >> 8);
+            };
+            // Length of the frame at offset o: > 0 = a valid frame, 0 = may still be arriving, -1 = no frame starts here,
+            // -2 = a function code with no known length. The CRC alone is not enough: a frame that ends in 00 also has
+            // a valid CRC one byte earlier (issue #10).
+            auto frame_at = [&](size_t o) -> int {
+              size_t have = buf.size() - o;
+              if (have < 3) return 0;
+              const uint8_t *p = buf.data() + o;
+              uint8_t fn = p[1];
+              if ((fn & 0x80) && (fn & 0x7F) >= 1 && (fn & 0x7F) <= 0x2B) return have < 5 ? 0 : (crc_ok(o, 5) ? 5 : -1);
+              size_t first = 8, second = 0;
+              if (fn >= 1 && fn <= 4) {
+                size_t reply = 5 + (size_t) p[2];
+                uint16_t cnt = id(zl_q_cnt);
+                size_t want = fn <= 2 ? (cnt + 7) / 8 : 2 * (size_t) cnt;
+                bool expected = id(zl_q_open) && p[0] == id(zl_q_addr) && fn == id(zl_q_fc) && now - id(zl_q_ms) < 1000 &&
+                                p[2] == want;
+                first = expected ? reply : 8;
+                second = p[2] == 0 || reply > 256 ? 0 : (expected ? 8 : reply);
+              } else if (fn == 15 || fn == 16) {
+                if (have < 7) return 0;
+                second = p[6] == 0 || 9 + (size_t) p[6] > 256 ? 0 : 9 + (size_t) p[6];
+              } else if (fn != 5 && fn != 6) {
+                return -2;
+              }
+              if (crc_ok(o, first)) return first;
+              // the shorter reading is valid, but the byte that decides has not arrived yet
+              if (second != 0 && second < first && have < first) return 0;
+              if (second != 0 && crc_ok(o, second)) return second;
+              return have < std::max(first, second) ? 0 : -1;
+            };
+
+            // coils share the table with the registers, marked by bit 30 of the key
+            auto note_coil = [&](uint8_t a, uint16_t coil, uint16_t v, bool write) {
+              uint32_t k = 0x40000000UL | ((uint32_t) a << 16) | coil;
+              auto it = id(zl_regs).find(k);
+              bool is_new = it == id(zl_regs).end();
+              if (!is_new && it->second == v) return;
+              id(zl_regs)[k] = v;
+              if (write) ESP_LOGI("zl", "WRITE slave %u coil %u = %u", a, coil, v);
+              else if (!is_new) ESP_LOGI("zl", "CHG   slave %u coil %u: %u -> %u", a, coil, v ? 0 : 1, v);
+              else if (id(zl_log_new).state) ESP_LOGI("zl", "NEW   slave %u coil %u = %u", a, coil, v);
+            };
+
             while (buf.size() >= 4) {
-              size_t len = 0, maxn = std::min<size_t>(buf.size(), 256);
-              for (size_t n = 4; n <= maxn; n++) {
-                uint16_t c = crc16(buf.data(), n - 2);
-                if (buf[n - 2] == (c & 0xFF) && buf[n - 1] == (c >> 8)) { len = n; break; }
+              int r = frame_at(0);
+              if (r == -2) {
+                // unknown function: a frame found by its CRC alone, unless a known frame starts a few bytes later
+                size_t maxn = std::min<size_t>(buf.size(), 256);
+                for (size_t o = 1; o + 5 <= maxn && r == -2; o++)
+                  if (frame_at(o) > 0) r = -1;
+                for (size_t n = 4; n <= maxn && r == -2; n++)
+                  if (crc_ok(0, n)) r = n;
+                if (r == -2) r = buf.size() < 256 ? 0 : -1;
               }
-              if (len == 0) {
-                if (buf.size() < 256) break;            // maybe a frame still arriving
-                buf.erase(buf.begin()); id(zl_junk) += 1; continue;
-              }
+              if (r == 0) break;                          // maybe a frame still arriving
+              if (r < 0) { buf.erase(buf.begin()); id(zl_junk) += 1; continue; }
+              size_t len = r;
               const uint8_t *f = buf.data();
               uint8_t a = f[0], fc = f[1];
               id(zl_frames) += 1;
@@ -81,13 +138,28 @@ uart:
               }
               if (fc & 0x80) {
                 ESP_LOGW("zl", "EXC   slave %u fc %u code %u", a, fc & 0x7F, f[2]);
-              } else if ((fc == 3 || fc == 4) && len == 8) {        // read request
+                id(zl_q_open) = false;
+              } else if (fc >= 1 && fc <= 4 && len == 8) {          // read request
+                id(zl_q_open) = true;
                 id(zl_q_addr) = a; id(zl_q_fc) = fc; id(zl_q_ms) = now;
                 id(zl_q_reg) = (f[2] << 8) | f[3]; id(zl_q_cnt) = (f[4] << 8) | f[5];
                 uint64_t k = ((uint64_t) a << 40) | ((uint64_t) fc << 32) | ((uint32_t) id(zl_q_reg) << 16) | id(zl_q_cnt);
                 if (id(zl_polls).insert(k).second)
                   ESP_LOGI("zl", "POLL  slave %u fc %u reg %u x%u", a, fc, id(zl_q_reg), id(zl_q_cnt));
+              } else if ((fc == 1 || fc == 2) && len == (size_t) f[2] + 5) {  // coils / discrete inputs reply
+                id(zl_q_open) = false;
+                if (a == id(zl_q_addr) && fc == id(zl_q_fc) && now - id(zl_q_ms) < 1000 && f[2] == (id(zl_q_cnt) + 7) / 8) {
+                  for (uint16_t i = 0; i < id(zl_q_cnt); i++)
+                    note_coil(a, id(zl_q_reg) + i, (f[3 + (i >> 3)] >> (i & 7)) & 1, false);
+                }
+              } else if (fc == 5 && len == 8) {                    // write one coil (request = reply)
+                note_coil(a, (f[2] << 8) | f[3], f[4] == 0xFF ? 1 : 0, true);
+              } else if (fc == 15 && len > 9 && len == (size_t) f[6] + 9) {  // write coils request
+                uint16_t reg = (f[2] << 8) | f[3], cnt = (f[4] << 8) | f[5];
+                for (uint16_t i = 0; i < cnt && (i >> 3) < f[6]; i++)
+                  note_coil(a, reg + i, (f[7 + (i >> 3)] >> (i & 7)) & 1, true);
               } else if ((fc == 3 || fc == 4) && len == (size_t) f[2] + 5) {  // read reply
+                id(zl_q_open) = false;
                 if (a == id(zl_q_addr) && fc == id(zl_q_fc) && now - id(zl_q_ms) < 1000 && f[2] == 2 * id(zl_q_cnt)) {
                   for (uint16_t i = 0; i < id(zl_q_cnt); i++) note(a, id(zl_q_reg) + i, (f[3 + 2 * i] << 8) | f[4 + 2 * i]);
                 } else {
@@ -104,7 +176,7 @@ uart:
                   ESP_LOGI("zl", "WRITE slave %u reg %u = %u (0x%04X) [fc 16]", a, reg + i, v, v);
                   note(a, reg + i, v);
                 }
-              } else if (fc == 16 && len == 8) {
+              } else if ((fc == 15 || fc == 16) && len == 8) {
                 // write multiple reply - nothing new
               } else {
                 ESP_LOGI("zl", "OTHER slave %u fc %u, %u bytes", a, fc, (unsigned) len);
@@ -120,6 +192,7 @@ globals:
   - {id: zl_frames, type: uint32_t, restore_value: no, initial_value: "0"}
   - {id: zl_junk, type: uint32_t, restore_value: no, initial_value: "0"}
   - {id: zl_last_ms, type: uint32_t, restore_value: no, initial_value: "0"}
+  - {id: zl_q_open, type: bool, restore_value: no, initial_value: "false"}   # a read request waits for its reply
   - {id: zl_q_ms, type: uint32_t, restore_value: no, initial_value: "0"}
   - {id: zl_q_addr, type: uint8_t, restore_value: no, initial_value: "0"}
   - {id: zl_q_fc, type: uint8_t, restore_value: no, initial_value: "0"}
@@ -153,9 +226,11 @@ button:
           for (auto &p : id(zl_polls))
             ESP_LOGI("zl", "DUMP  poll slave %u fc %u reg %u x%u", (unsigned) (p >> 40), (unsigned) ((p >> 32) & 0xFF),
                      (unsigned) ((p >> 16) & 0xFFFF), (unsigned) (p & 0xFFFF));
-          for (auto &r : id(zl_regs))
-            ESP_LOGI("zl", "DUMP  slave %u reg %u = %u (0x%04X)", (unsigned) (r.first >> 16), (unsigned) (r.first & 0xFFFF),
-                     r.second, r.second);
+          for (auto &r : id(zl_regs)) {
+            unsigned slave = (r.first >> 16) & 0xFF, num = r.first & 0xFFFF;
+            if (r.first & 0x40000000UL) ESP_LOGI("zl", "DUMP  slave %u coil %u = %u", slave, num, r.second);
+            else ESP_LOGI("zl", "DUMP  slave %u reg %u = %u (0x%04X)", slave, num, r.second, r.second);
+          }
   - platform: template
     name: "${zl_name_prefix}Clear register table"
     icon: mdi:table-remove

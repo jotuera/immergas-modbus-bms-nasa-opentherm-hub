@@ -2,7 +2,7 @@
 # One AtomS3 Lite + ATOMIC PortABC on the three RS485 buses of the system (no boiler, so no OpenTherm):
 #   Samsung NASA F1 / F2 (outdoor unit UE HYDRO HP <-> interface board A22) - listening first
 #   zone bus D+ / D- (X102, Modbus RTU 9600 8E1, the indoor unit is master, zone panel 41 = 0x29 / 42) - listening first
-#   A26 panel bus T+ / T- (X105, Modbus RTU 19200 8E1, A26 = slave 21) - listen only (package zone_listen, no TX pin)
+#   A26 panel bus T+ / T- (X105, Modbus RTU 19200 8E1, A26 = master, controller = slave 21) - listen only (package zone_listen, no TX pin)
 # Wiring (diagram: docs/trio-hydro.md#hardware-planned; the ports as in the MAGIS PRO / COMBO V2 hub):
 #   port A -> M5Stack Isolated RS485 Unit -> zone bus (RX G39, TX G38), 120 ohm across A-B
 #   port B -> M5Stack Isolated RS485 Unit -> F1 / F2 (RX G8, TX G7), no resistor

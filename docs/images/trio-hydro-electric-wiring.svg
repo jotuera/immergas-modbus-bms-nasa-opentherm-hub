@@ -88,7 +88,7 @@
 <circle cx="757" cy="587" r="6" fill="#fff" stroke="#1c7ed6" stroke-width="2.5"/>
 <text x="768" y="592" font-weight="700" font-size="13" fill="#1c7ed6">T+</text>
 <text x="810" y="556" font-weight="700" font-size="13">Magistrala A26 T+ / T- (X105)</text>
-<text x="810" y="574" font-size="12" fill="#495057">Modbus 19200 8E1 · A26 = slave 21</text>
+<text x="810" y="574" font-size="12" fill="#495057">Modbus 19200 8E1 · A26 = master</text>
 <text x="810" y="591" font-size="12" fill="#495057">hub tylko słucha (bez pinu TX)</text>
 <text x="810" y="608" font-size="12" fill="#495057">+Vdc / GND (zasilanie A26): nie ruszać</text>
 <text x="642" y="610" font-size="12" fill="#868e96">bez rezystora</text>

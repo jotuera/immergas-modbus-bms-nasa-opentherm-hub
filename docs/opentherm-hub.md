@@ -80,8 +80,8 @@ for an adapter that works the other way.
 > for the CAR V2 until **P7 = 2** (third-party remote) is set and the boiler power-cycled – not confirmed yet.
 > Source: [OTGateway #284](https://github.com/Laxilef/OTGateway/issues/284), CAR V2 manual 1.038958 (technical data).
 >
-> An IMG-BUS boiler can also be reached over Modbus through the Immergas **IU23** interface – see
-> [Gas boilers over Modbus BMS](gas-boiler-bms.md) (`gb_iu23`, hypothesis).
+> The Immergas **IU23** interface turns the IMG BUS into Modbus. The hub does not support it yet; its registers follow the
+> OpenTherm Data-IDs – see the [IU23 registers](trio-hydro-register-map.md#iu23).
 
 OpenTherm has no polarity. The Master shield goes on the boiler's OpenTherm terminals (where the CAR V2 / Dominus
 was), the Slave shield (gateway) on the room unit's two wires.

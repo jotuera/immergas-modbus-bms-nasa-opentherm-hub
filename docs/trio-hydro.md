@@ -21,9 +21,9 @@ From the Immergas manuals *TRIO HYDRO 5-8-12*, *TRIO HYDRO sistema HYBRID 5-8-12
 | Link | Protocol | What the manuals show | Hub |
 |---|---|---|---|
 | Outdoor unit UE HYDRO HP ↔ outdoor-unit interface board (A22) | **Samsung NASA, F1 / F2** | terminals F1 / F2, keys K1–K4 with a 7-segment display (Tx / Rx), errors 101 / 201 / 202 / 203 – a Samsung EHS monoblock | `f1f2_` packages, listen first (as on the MAGIS PRO / COMBO V2) |
-| Indoor unit ↔ boiler (HYBRID only) | **OpenTherm**, boiler terminals 41 – 44 | "Comunicazione OT con caldaia" | `ot_` packages as a **gateway**: the indoor unit stays the master, the hub sits in between |
+| Indoor unit ↔ boiler (HYBRID only) | **OpenTherm**, boiler terminals 41 – 44 | "Comunicazione OT con caldaia"; on a HYBRID 8 the controller talks to an **IU23** converter over D+ / D- (slave 21), and the IU23 to the boiler (issue #11) | `ot_` packages as a **gateway**: the indoor unit stays the master, the hub sits in between |
 | Indoor unit ↔ zone devices (zone panel, T / H sensor, Dominus V2) – **D+ / D- / GND, X102** | **Modbus RTU, 9600 8E1**, indoor unit = master | zone panel address **41** (zone 1) / **42** (zone 2), T / H sensors 131 / 132 | hypothesis: the same zone panel protocol (0x29) the hub emulates on the MAGIS D+ / D- (`dd_` packages) |
-| Indoor unit ↔ A26 remote panel – **T+ / T-, X105** (+Vdc / GND supply the A26) | **Modbus RTU, 19200 8E1**, A26 = slave 21 (confirmed by a tester, issue #8) | the indoor board reports itself as a MAGIS PRO V2 (*Modello PdC* = Pro 9 V2, software 8.11), where T- / T+ is the BMS port (9600 8N2) | the A26 is probably the master: **listen only** (`zone_listen`), no `tt_` master next to it |
+| Indoor unit ↔ A26 remote panel – **T+ / T-, X105** (+Vdc / GND supply the A26) | **Modbus RTU, 19200 8E1**, **A26 = master**, indoor unit = slave 21 (issues #8, #10) | the indoor board reports itself as a MAGIS PRO V2 (*Modello PdC* = Pro 9 V2, software 8.11), where T- / T+ is the BMS port (9600 8N2) | **listen only** (`zone_listen`), no `tt_` master next to it; [register map](trio-hydro-register-map.md) |
 | Interface board A22 ↔ main board | Modbus RS485, internal | error 111 "Errore di comunicazione MODBUS" | not used |
 
 The indoor unit also has the parameter *Definizione impianto → Supervisione impianto = NO / Domin / BMS*. The manuals
@@ -133,12 +133,15 @@ on the MAGIS, with these differences (details in the [F1/F2 PDU map](ff-nasa-pdu
    *A26 panel bus (T+ / T-), listen only* above – package `zone_listen`, the UART has no TX pin. It finds the frames
    by their Modbus CRC and logs each poll once (`POLL`), every write (`WRITE`) and every changed register (`CHG`) with
    the slave address.
-   - T+ / T- on a TRIO: 19200 8E1, A26 = slave 21 (the default in the example, confirmed in issue #8); D+ / D-:
+   - T+ / T- on a TRIO: 19200 8E1, the indoor unit answers as slave 21 (the default in the example); D+ / D-:
      `zl_baud_rate: "9600"`.
    - *Valid frames* grows and *Junk bytes* stays near 0 = the right settings. Otherwise swap A / B, then try the
      other baud rate, then `zl_parity: NONE`.
    - Leave it ~30 min untouched, press *Dump register table*, then change one thing at a time on the A26 and note
      the time.
+   - A board with a direction (DE / RE) pin, e.g. Waveshare ESP32-S3-RS485-CAN (GPIO21): hold that pin **low from
+     boot**. Left floating, the board can drive the bus and disturb it. The M5Stack Isolated RS485 Unit has no such pin.
+   - What is already known: [TRIO HYDRO register map](trio-hydro-register-map.md).
    - F1 / F2 already on port B of the same AtomS3: add `packages/zone_listen.yaml` to that configuration instead.
 
 What to record: [Collecting logs](collecting-logs.md).
