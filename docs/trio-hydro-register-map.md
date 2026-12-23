@@ -156,16 +156,25 @@ listen only.
 
 | Address | Meaning | Value | OpenTherm Data-ID |
 |---|---|---|---|
-| HR 2 | DHW setpoint (written) | f8.8 °C | 56 |
+| HR 1 | requested CH flow setpoint (written) = d1.7 on the boiler | f8.8 °C | 1 |
+| HR 2 | requested DHW setpoint (written) | f8.8 °C | 56 |
 | HR 11 / 12 | boiler flow / return | f8.8 °C | 25 / 28 |
-| HR 13 | DHW temperature | f8.8 °C | 26 |
+| HR 13 | DHW tank temperature | f8.8 °C | 26 |
 | HR 14 | outdoor temperature, `0x7FFF` = no probe – *cand.* | f8.8 °C | 27 |
-| HR 15 / 16 | DHW / CH setpoint limits – *cand.* | max, min (bytes) | 48 / 49 |
+| HR 15 / 16 | DHW / CH setpoint limits (e.g. 65 / 10, 45 / 25 = t1 / t0) | max, min (bytes) | 48 / 49 |
 | HR 17 | always 0 so far, maybe the fault code – *cand.* | raw | 5 ? |
-| HR 18 | modulation | f8.8 % | 17 |
-| coil 49 / 50 / 54 / 55 | fault / CH active / CH2 active / diagnostic – *cand.* | FC01 | 0, slave bits 0 / 1 / 5 / 6 |
-| coil 51 / 52 | DHW active / flame | FC01 | 0, slave bits 2 / 3 |
-| coil 1–7 | CH, DHW, cooling, OTC, CH2 enable, summer / winter, DHW blocking (written) – *cand.* | FC15 | 0, master bits 0–6 |
+| HR 18 | relative burner modulation; values outside 0–100 % after big power changes are not real | f8.8 % | 17 |
+| HR 3–7 / 19 / 20 / 21 | 0 / always `0xFCAC` / = HR 13 / `0x7FFF` (active scan) | raw | – |
+| coil 50 / 51 / 52 | heating active / DHW active / burner active | FC01 | 0, slave bits 1 / 2 / 3 |
+| coil 49 / 54 / 55 | fault / CH2 active / diagnostic – *cand.* | FC01 | 0, slave bits 0 / 5 / 6 |
+| coil 53, 56–64 | readable, meaning unknown | FC01 | – |
+| coil 1 / 2 / 3 | heating / DHW / cooling enabled (written): standby 0 0 0, summer 0 1 0, summer + cooling 0 1 1, winter 1 1 0 | FC15 | 0, master bits 0–2 |
+| coil 4–7 | OTC, CH2 enable, summer / winter, DHW blocking (written) – *cand.* | FC15 | 0, master bits 3–6 |
 
 DHW setpoint 45 °C on the A26: the controller writes 10 °C at rest, 48 °C when DHW starts, 45 °C after about 3 minutes, and
-10 °C again at the end. The CH setpoint register is not known yet (a CH cycle on gas is missing).
+10 °C again at the end.
+
+Active scan (USB-RS485 adapter on the IU23 alone, read only): **9600 8N2, address 21** works for a master too. FC03 answers
+for HR 1–7 and 11–21, FC01 for coils 49–64, everything else gives exception 02; FC02 and FC04 give exception 01. Coils 1–7
+cannot be read with FC01. Reads of more than six registers at once timed out now and then, single registers were reliable.
+No flue, fan, pump, ionisation or TSP values were found: those need the OpenTherm / IMG-Bus side.

@@ -124,24 +124,31 @@ on the MAGIS, with these differences (details in the [F1/F2 PDU map](ff-nasa-pdu
 
 ## Gas boiler through the IU23, listen only (HYBRID)
 
-Package **`trio_iu23`** (1.17.0, [issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11)). On a HYBRID 8 the controller talks to the boiler through the **IU23** interface on
+Package **`trio_iu23`** (1.17.0, names and the CH setpoint 1.18.0, [issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11)). On a HYBRID 8 the controller talks to the boiler through the **IU23** interface on
 D+ / D- (slave 21). The hub already listens there, so it can read the boiler without an OpenTherm gateway, extra hardware
-or a single frame sent. **Not tested on a unit yet** – the decoder was checked on simulated traffic built from the map
-of the issue.
+or a single frame sent. The map was confirmed by a tester on a HYBRID 8 with a VICTRIX TERA 24 Plus V2 (CH and DHW cycles,
+the boiler's diagnostic menu, the A26 modes, an active read-only scan).
 
 | Entities | Status |
 |---|---|
-| flow, return, delta T, DHW temperature, modulation, DHW setpoint, flame, DHW active, connection | seen in the captures |
-| CH active, fault, CH enable, DHW enable, register 17 (maybe the fault code) | candidates |
-| outdoor temperature, CH / DHW limits, CH2 active, diagnostic | candidates, disabled by default |
+| flow, return, delta T, DHW tank temperature, burner modulation, requested flow setpoint (= d1.7), requested DHW setpoint, burner / heating / DHW active, heating / DHW enabled, CH / DHW setpoint limits, connection | confirmed |
+| cooling enabled | confirmed, disabled by default |
+| boiler fault, register 17 (maybe the fault code) | candidates |
+| outdoor temperature, CH2 active, diagnostic | candidates, disabled by default |
 
 - It has no UART of its own: load it next to the package that listens on D+ / D- and set `iu_uart_id`: `dd_uart` (default,
   the `dd_` packages) or `zl_uart` (`zone_listen` on D+ / D-). Not on the A26 bus, where slave 21 is another device.
 - Names: add one `packages/lang/iu_xx.yaml`. The HYBRID example loads both; in the ELECTRIC and zone-listen examples they
   are commented out, with a note when to use them.
-- *DHW setpoint* is what the controller writes: 10 °C at rest, the A26 setpoint + 3 °C when DHW starts, then the A26 setpoint.
-- The CH setpoint is **not known yet**. Every register and coil without an entity is written to the log (tag `iu23`) with each change,
-  so the log of one heating cycle on gas should show it. All values: [register map](trio-hydro-register-map.md#iu23).
+- *Requested* setpoints are what the controller sends to the boiler, not the A26 settings. *Requested DHW setpoint*: 10 °C at
+  rest, the A26 setpoint + 3 °C when DHW starts, then the A26 setpoint.
+- *Enabled* (coils 1–3, written by the controller: winter = heating + DHW, summer = DHW, + cooling) is not the same as
+  *active* (coils 50–52, the boiler's state). DHW stays enabled whatever DHW generator is chosen.
+- *Burner modulation* outside 0–100 % (seen after big power changes) is not published: the last valid value stays, 0 % with the
+  burner off. The raw value goes to the DEBUG log.
+- Every register and coil without an entity is written to the log (tag `iu23`) with each change. All values:
+  [register map](trio-hydro-register-map.md#iu23).
+- 1.18.0 renamed most entities (e.g. *Flame* → *Burner active*), so Home Assistant creates them anew.
 - The cards do not use these entities.
 
 ## What a tester would do

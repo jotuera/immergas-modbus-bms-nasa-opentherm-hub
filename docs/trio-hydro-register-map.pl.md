@@ -155,16 +155,26 @@ Data-ID 0 w tej samej kolejności. Pakiet [`trio_iu23`](trio-hydro.pl.md#iu23) r
 
 | Adres | Znaczenie | Wartość | Data-ID OpenTherm |
 |---|---|---|---|
-| HR 2 | nastawa CWU (zapis) | f8.8 °C | 56 |
+| HR 1 | żądana temperatura zasilania CO (zapis) = d1.7 na kotle | f8.8 °C | 1 |
+| HR 2 | żądana nastawa CWU (zapis) | f8.8 °C | 56 |
 | HR 11 / 12 | zasilanie / powrót kotła | f8.8 °C | 25 / 28 |
-| HR 13 | temperatura CWU | f8.8 °C | 26 |
+| HR 13 | temperatura zasobnika CWU | f8.8 °C | 26 |
 | HR 14 | temperatura zewnętrzna, `0x7FFF` = brak sondy – *kand.* | f8.8 °C | 27 |
-| HR 15 / 16 | limity nastawy CWU / CO – *kand.* | maks., min. (bajty) | 48 / 49 |
+| HR 15 / 16 | limity nastawy CWU / CO (np. 65 / 10, 45 / 25 = t1 / t0) | maks., min. (bajty) | 48 / 49 |
 | HR 17 | dotąd zawsze 0, może kod usterki – *kand.* | surowa | 5 ? |
-| HR 18 | modulacja | f8.8 % | 17 |
-| cewka 49 / 50 / 54 / 55 | usterka / CO aktywne / CO2 aktywne / diagnostyka – *kand.* | FC01 | 0, bity slave 0 / 1 / 5 / 6 |
-| cewka 51 / 52 | CWU aktywne / płomień | FC01 | 0, bity slave 2 / 3 |
-| cewka 1–7 | zezwolenie CO, CWU, chłodzenie, OTC, CO2, lato / zima, blokada CWU (zapis) – *kand.* | FC15 | 0, bity master 0–6 |
+| HR 18 | względna modulacja palnika; wartości spoza 0–100 % po dużych zmianach mocy nie są prawdziwe | f8.8 % | 17 |
+| HR 3–7 / 19 / 20 / 21 | 0 / zawsze `0xFCAC` / = HR 13 / `0x7FFF` (aktywny skan) | surowa | – |
+| cewka 50 / 51 / 52 | ogrzewanie aktywne / CWU aktywna / palnik pracuje | FC01 | 0, bity slave 1 / 2 / 3 |
+| cewka 49 / 54 / 55 | usterka / CO2 aktywne / diagnostyka – *kand.* | FC01 | 0, bity slave 0 / 5 / 6 |
+| cewka 53, 56–64 | czytelne, znaczenie nieznane | FC01 | – |
+| cewka 1 / 2 / 3 | ogrzewanie / CWU / chłodzenie włączone (zapis): czuwanie 0 0 0, lato 0 1 0, lato + chłodzenie 0 1 1, zima 1 1 0 | FC15 | 0, bity master 0–2 |
+| cewka 4–7 | OTC, zezwolenie CO2, lato / zima, blokada CWU (zapis) – *kand.* | FC15 | 0, bity master 3–6 |
 
 Przy nastawie CWU 45 °C na A26 sterownik zapisuje 10 °C w spoczynku, 48 °C na starcie CWU, 45 °C po ok. 3 minutach i znowu
-10 °C na końcu. Rejestr nastawy CO nie jest jeszcze znany (brakuje cyklu CO na gazie).
+10 °C na końcu.
+
+Aktywny skan (adapter USB-RS485 na samym IU23, tylko odczyt): **9600 8N2, adres 21** działa także dla mastera. FC03
+odpowiada dla HR 1–7 i 11–21, FC01 dla cewek 49–64, reszta daje wyjątek 02; FC02 i FC04 dają wyjątek 01. Cewek 1–7 nie da
+się czytać przez FC01. Odczyty więcej niż sześciu rejestrów naraz czasem nie dostawały odpowiedzi, pojedyncze rejestry
+działały pewnie. Nie znaleziono temperatury spalin, obrotów wentylatora i pompy, jonizacji ani TSP: do tego potrzebna jest
+strona OpenTherm / IMG-Bus.

@@ -150,6 +150,15 @@ and bit4 silent mode; 513 max. power (0–1000 = 0–100 %); 773 pressure in **0
 > heating, because the unit heats only while its zone panel (the Nexis) is on D+ / D-. `gb_sensors` reads 768–777 in
 > one block, so **do not run `gb_mtop` on an M TOP until this is solved**. If you have an M TOP, please report your
 > result in the forum thread.
+>
+> **Read only, gently (1.18.0):** after the E-BOX board was replaced, the unit ran 24 h without a Nexis reboot with one
+> request only: registers 768–782 in one block every 2 minutes, given by an Immergas engineer. A heavier set (register 0,
+> 768–777 and 782 three times a minute) rebooted the panel again. Package **`gb_mtop_readonly`** sends exactly that one
+> request (`gb_mt_interval`, default 120 s, no retries, no writes, P021 = Off) and gives flow, return, DHW, outdoor,
+> pressure, modulation, calculated flow and system flow. Load it **alone** with a `gb_` language file:
+> [`examples/immergas-magis-m-top-readonly.yaml`](../examples/immergas-magis-m-top-readonly.yaml). The meanings of
+> 768–777 come from the gas boiler map and are not all confirmed on an M TOP yet. `gb_mt_register_type: holding`
+> switches from FC04 to FC03.
 
 **IU23 – IMG-BUS boilers: not supported yet.** The Immergas IU23 interface (kit 3.029912, instructions 1.043047) turns the
 IMG-BUS remote bus of a boiler into a Modbus RTU slave: 9600 baud, 8N2, address 21–36 by four dip switches, powered from

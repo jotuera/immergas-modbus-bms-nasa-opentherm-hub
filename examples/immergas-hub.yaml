@@ -37,6 +37,7 @@ substitutions:
   # optional: Home Assistant entities offered as zone 1 temperature / humidity sources (DD "... source" selects)
   # dd_temp_src_2: sensor.average_temperature_ground_floor
   # dd_hum_src_2: sensor.average_humidity_ground_floor
+  # dd_dhw_max: "65"          # max. DHW setpoint, default 60 (MAGIS COMBO / PRO); HERCULES PRO: 65
 
 esphome:
   name: ${device_name}
@@ -79,13 +80,13 @@ web_server:
     password: !secret immergas_hub_web_password
 
 external_components:
-  - source: github://jotuera/immergas-modbus-bms-nasa-opentherm-hub@v1.17.0
+  - source: github://jotuera/immergas-modbus-bms-nasa-opentherm-hub@v1.18.0
     components: [immergas_core, immergas_climate, f1f2_nasa]
 
 packages:
   hub:
     url: https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub
-    ref: v1.17.0
+    ref: v1.18.0
     refresh: 1d
     files:
       # languages: every packages/lang/<package>_xx.yaml = cs de en es fr hu it nl pl pt sk

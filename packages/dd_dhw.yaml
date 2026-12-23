@@ -3,6 +3,11 @@
 # Part of jotuera/immergas-modbus-bms-nasa-opentherm-hub (PolyForm Noncommercial 1.0.0). Loaded by the main YAML through `packages:`.
 # File and id names start with dd_ so this repo can be combined with the T-/T+ and F1/F2 repos on one device.
 
+substitutions:
+  # upper limit of every DHW setpoint (D05, Comfort / Eco, DHW climate). MAGIS COMBO / PRO: 60 (heat pump + heater);
+  # HERCULES PRO: 65. A value above what the unit accepts is clamped by the boiler.
+  dd_dhw_max: "60"
+
 number:
   # ------------------------------------------------------------
   # v57 DHW setpoint - control (the emulator returns it on READ 2095, the boiler applies it)
@@ -13,7 +18,7 @@ number:
     icon: mdi:water-thermometer
     unit_of_measurement: "°C"
     min_value: 20
-    max_value: 60
+    max_value: ${dd_dhw_max}
     step: 0.5
     mode: slider
     optimistic: false
@@ -37,7 +42,7 @@ number:
     icon: mdi:sofa-outline
     unit_of_measurement: "°C"
     min_value: 30
-    max_value: 60
+    max_value: ${dd_dhw_max}
     step: 0.5
     mode: box
     optimistic: true
@@ -49,7 +54,7 @@ number:
     icon: mdi:leaf
     unit_of_measurement: "°C"
     min_value: 20
-    max_value: 60
+    max_value: ${dd_dhw_max}
     step: 0.5
     mode: box
     optimistic: true
@@ -99,7 +104,7 @@ climate:
       return id(dd_dhw_temp_raw) > 0 ? id(dd_dhw_temp_raw) / 10.0f : NAN;
     visual:
       min_temperature: 30
-      max_temperature: 60
+      max_temperature: ${dd_dhw_max}
       temperature_step:
         target_temperature: 0.5
         current_temperature: 0.1

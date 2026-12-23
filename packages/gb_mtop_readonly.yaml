@@ -1,0 +1,178 @@
+# Immergas Modbus BMS - package "gb_mtop_readonly": MAGIS M TOP, read only and gentle
+# For the MAGIS M TOP (E-BOX TOP, firmware v2.0) whose Nexis panel reboots when the BMS port is polled too often. This
+# package sends ONE request: registers 768-782 in one block (15 registers) every gb_mt_interval (120 s), with no retries,
+# no writes and no register 0 - the request an Immergas engineer gave a user, which ran 24 h without a Nexis reboot
+# (forum thread "Immergas Magis M Top heatpump BMS Modbus"). Load it ALONE with a gb_ language file: NOT with gb_core,
+# gb_control, gb_status, gb_sensors or gb_mtop (they poll many more registers every 10 s).
+# Panel: P021 = Off (read only), P022 = 1, P023 = 3 (9600), P024 = 1 (8E1). The names of 768-777 come from the gas boiler
+# BMS map; 773 (pressure, 0.01 bar) and 782 (system flow) from the M TOP map - not all confirmed on an M TOP yet.
+# 771, 774 and 778-781 are read only to keep the block whole (internal, their values are in the DEBUG log).
+# Part of jotuera/immergas-modbus-bms-nasa-opentherm-hub (PolyForm Noncommercial 1.0.0). Loaded by the main YAML through `packages:`.
+
+substitutions:
+  gb_name_prefix: "Immergas M TOP"
+  gb_uart_tx_pin: GPIO5
+  gb_uart_rx_pin: GPIO6
+  gb_modbus_address: "1"         # P022
+  gb_mt_interval: 120s           # one block read this often; do not go below 60 s before it is tested on your unit
+  gb_mt_register_type: read      # read = FC04 (input registers, the BMS map); holding = FC03
+
+uart:
+  - id: gb_uart
+    tx_pin: ${gb_uart_tx_pin}
+    rx_pin: ${gb_uart_rx_pin}
+    baud_rate: 9600
+    data_bits: 8
+    parity: EVEN
+    stop_bits: 1
+
+modbus:
+  - id: gb_modbus
+    uart_id: gb_uart
+    send_wait_time: 500ms
+    turnaround_time: 100ms
+
+modbus_controller:
+  - id: gb_bms
+    address: ${gb_modbus_address}
+    modbus_id: gb_modbus
+    update_interval: ${gb_mt_interval}
+    max_cmd_retries: 0           # a missed answer waits for the next cycle instead of a repeated request
+
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: gb_bms
+    name: "${n_gb_flow_temp}"
+    id: gb_flow_temp
+    register_type: ${gb_mt_register_type}
+    address: 768
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - lambda: |-
+          return x == -32768 ? NAN : x * 0.1f;
+  - platform: modbus_controller
+    modbus_controller_id: gb_bms
+    name: "${n_gb_return_temp}"
+    id: gb_return_temp
+    register_type: ${gb_mt_register_type}
+    address: 769
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - lambda: |-
+          return x == -32768 ? NAN : x * 0.1f;
+  - platform: modbus_controller
+    modbus_controller_id: gb_bms
+    name: "${n_gb_dhw_temp}"
+    id: gb_dhw_temp
+    register_type: ${gb_mt_register_type}
+    address: 770
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - lambda: |-
+          return x == -32768 ? NAN : x * 0.1f;
+  - { platform: modbus_controller, modbus_controller_id: gb_bms, id: gb_mt_raw_771, internal: true, register_type: "${gb_mt_register_type}", address: 771, value_type: U_WORD, accuracy_decimals: 0 }
+  - platform: modbus_controller
+    modbus_controller_id: gb_bms
+    name: "${n_gb_outdoor_temp}"
+    id: gb_outdoor_temp
+    register_type: ${gb_mt_register_type}
+    address: 772
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - lambda: |-
+          return (x == -32768 || x == 32767) ? NAN : x * 0.1f;
+  - platform: modbus_controller
+    modbus_controller_id: gb_bms
+    name: "${n_gb_pressure}"
+    id: gb_pressure
+    register_type: ${gb_mt_register_type}
+    address: 773
+    value_type: U_WORD
+    unit_of_measurement: "bar"
+    device_class: pressure
+    state_class: measurement
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.01
+  - { platform: modbus_controller, modbus_controller_id: gb_bms, id: gb_mt_raw_774, internal: true, register_type: "${gb_mt_register_type}", address: 774, value_type: U_WORD, accuracy_decimals: 0 }
+  - platform: modbus_controller
+    modbus_controller_id: gb_bms
+    name: "${n_gb_modulation}"
+    id: gb_modulation
+    icon: mdi:fire-circle
+    register_type: ${gb_mt_register_type}
+    address: 775
+    value_type: U_WORD
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: gb_bms
+    name: "${n_gb_calc_flow}"
+    id: gb_calc_flow
+    register_type: ${gb_mt_register_type}
+    address: 776
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - lambda: |-
+          return x == -32768 ? NAN : x * 0.1f;
+  - platform: modbus_controller
+    modbus_controller_id: gb_bms
+    name: "${n_gb_hvdt_temp}"
+    id: gb_hvdt_temp
+    disabled_by_default: true
+    register_type: ${gb_mt_register_type}
+    address: 777
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - lambda: |-
+          return (x == -32768 || x == 32767) ? NAN : x * 0.1f;
+  - { platform: modbus_controller, modbus_controller_id: gb_bms, id: gb_mt_raw_778, internal: true, register_type: "${gb_mt_register_type}", address: 778, value_type: U_WORD, accuracy_decimals: 0 }
+  - { platform: modbus_controller, modbus_controller_id: gb_bms, id: gb_mt_raw_779, internal: true, register_type: "${gb_mt_register_type}", address: 779, value_type: U_WORD, accuracy_decimals: 0 }
+  - { platform: modbus_controller, modbus_controller_id: gb_bms, id: gb_mt_raw_780, internal: true, register_type: "${gb_mt_register_type}", address: 780, value_type: U_WORD, accuracy_decimals: 0 }
+  - { platform: modbus_controller, modbus_controller_id: gb_bms, id: gb_mt_raw_781, internal: true, register_type: "${gb_mt_register_type}", address: 781, value_type: U_WORD, accuracy_decimals: 0 }
+  - platform: modbus_controller
+    modbus_controller_id: gb_bms
+    name: "${n_gb_system_flow}"
+    id: gb_system_flow
+    icon: mdi:water-pump
+    register_type: ${gb_mt_register_type}
+    address: 782
+    value_type: U_WORD
+    unit_of_measurement: "L/h"
+    state_class: measurement
+    accuracy_decimals: 0
+
+binary_sensor:
+  - platform: template
+    name: "${n_gb_bms_connection}"
+    id: gb_mt_online
+    device_class: connectivity
+    entity_category: diagnostic
+    lambda: return !std::isnan(id(gb_flow_temp).state) || !std::isnan(id(gb_system_flow).state);

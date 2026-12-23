@@ -1,15 +1,14 @@
 # Immergas TRIO HYDRO HYBRID - package "trio_iu23": the gas boiler behind the IU23 interface, listen only (issue #11)
 # On a TRIO HYDRO HYBRID the controller (Modbus master on D+ / D-, X102) talks to the boiler through the IU23 interface
-# (slave 21). This package decodes those frames: flow, return, DHW temperature, modulation, DHW setpoint, flame, CH / DHW
-# active and a few candidates. It never sends anything and needs no extra hardware.
+# (slave 21). This package decodes those frames: flow, return, DHW tank temperature, burner modulation, the requested flow
+# and DHW setpoints, burner / heating / DHW active, heating / DHW / cooling enabled and a few candidates. It never sends anything and needs no extra hardware.
 # It has NO UART of its own: it reads along on the one that already listens on D+ / D-. Load it next to that package and
 # set iu_uart_id:
 #   dd_uart (default) - the D+/D- packages (dd_core + dd_engine), as in the TRIO HYDRO examples;
 #   zl_uart           - zone_listen, when zone_listen is the one connected to D+ / D- (9600 baud).
 # NOT on the A26 bus (T+ / T-): the controller is slave 21 there too, but with other registers.
 # The values are OpenTherm Data-IDs in Modbus form: docs/trio-hydro-register-map.md. "candidate" in a name = fits the
-# OpenTherm order but is not confirmed yet. A register or coil that has no entity here is written to the log (tag iu23):
-# the CH setpoint is still unknown, so a log of a heating cycle on gas helps to find it.
+# OpenTherm order but is not confirmed yet. A register or coil that has no entity here is written to the log (tag iu23).
 # Part of jotuera/immergas-modbus-bms-nasa-opentherm-hub (PolyForm Noncommercial 1.0.0). Loaded by the main YAML through `packages:`.
 # Substitutions and ids start with iu_. Names: packages/lang/iu_xx.yaml. The default prefix has no " - ", so the cards do
 # not take these entities for those of the OpenTherm packages.
@@ -60,11 +59,11 @@ uart:
                 return;
               }
               if (reg == 17 && v != 0) ESP_LOGW("iu23", "register 17 = %u (0x%04X): fault code? Please report it with the code on the display", v, v);
-              note(reg, v, reg == 2 || (reg >= 11 && reg <= 18), write);
+              note(reg, v, reg == 1 || reg == 2 || (reg >= 11 && reg <= 18), write);
             };
             auto note_coil = [&](uint16_t coil, uint16_t v, bool write) {
               if (coil >= 256) return;
-              note(0x4000 + coil, v, coil == 1 || coil == 2 || (coil >= 49 && coil <= 52) || coil == 54 || coil == 55, write);
+              note(0x4000 + coil, v, coil >= 1 && coil <= 3 || (coil >= 49 && coil <= 52) || coil == 54 || coil == 55, write);
             };
 
             size_t o = 0, keep = SIZE_MAX;   // keep = first byte of a frame that may still be arriving
@@ -212,6 +211,25 @@ sensor:
     lambda: |-
       auto it = id(iu_vals).find(18);
       if (!id(iu_online).state || it == id(iu_vals).end() || it->second == 0x7FFF || it->second == 0x8000) return NAN;
+      const float v = (int16_t) it->second / 256.0f;
+      if (v >= 0.0f && v <= 100.0f) return v;
+      // outside 0-100 % after big power changes: not a real modulation. Burner off = 0, otherwise keep the last value
+      static uint16_t logged = 0;
+      if (it->second != logged) { logged = it->second; ESP_LOGD("iu23", "register 18 out of range: %.1f (0x%04X)", v, it->second); }
+      if (!id(iu_flame).state) return 0.0f;
+      return {};
+  - platform: template
+    id: iu_ch_setpoint
+    name: "${iu_name_prefix}${n_iu_ch_setpoint}"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 5s
+    lambda: |-
+      // written by the controller: the flow temperature it asks the boiler for (= d1.7 on the boiler)
+      auto it = id(iu_vals).find(1);
+      if (!id(iu_online).state || it == id(iu_vals).end() || it->second == 0x7FFF || it->second == 0x8000) return NAN;
       return (int16_t) it->second / 256.0f;
   - platform: template
     id: iu_dhw_setpoint
@@ -246,7 +264,6 @@ sensor:
     unit_of_measurement: "°C"
     device_class: temperature
     entity_category: diagnostic
-    disabled_by_default: true
     accuracy_decimals: 0
     update_interval: 60s
     lambda: |-
@@ -259,7 +276,6 @@ sensor:
     unit_of_measurement: "°C"
     device_class: temperature
     entity_category: diagnostic
-    disabled_by_default: true
     accuracy_decimals: 0
     update_interval: 60s
     lambda: |-
@@ -272,7 +288,6 @@ sensor:
     unit_of_measurement: "°C"
     device_class: temperature
     entity_category: diagnostic
-    disabled_by_default: true
     accuracy_decimals: 0
     update_interval: 60s
     lambda: |-
@@ -285,7 +300,6 @@ sensor:
     unit_of_measurement: "°C"
     device_class: temperature
     entity_category: diagnostic
-    disabled_by_default: true
     accuracy_decimals: 0
     update_interval: 60s
     lambda: |-
@@ -373,7 +387,7 @@ binary_sensor:
   - platform: template
     id: iu_ch_enable
     name: "${iu_name_prefix}${n_iu_ch_enable}"
-    entity_category: diagnostic
+    icon: mdi:radiator
     lambda: |-
       auto it = id(iu_vals).find(0x4000 + 1);
       if (!id(iu_online).state || it == id(iu_vals).end()) return {};
@@ -381,8 +395,17 @@ binary_sensor:
   - platform: template
     id: iu_dhw_enable
     name: "${iu_name_prefix}${n_iu_dhw_enable}"
-    entity_category: diagnostic
+    icon: mdi:water-boiler
     lambda: |-
       auto it = id(iu_vals).find(0x4000 + 2);
+      if (!id(iu_online).state || it == id(iu_vals).end()) return {};
+      return it->second != 0;
+  - platform: template
+    id: iu_cooling_enable
+    name: "${iu_name_prefix}${n_iu_cooling_enable}"
+    icon: mdi:snowflake
+    disabled_by_default: true
+    lambda: |-
+      auto it = id(iu_vals).find(0x4000 + 3);
       if (!id(iu_online).state || it == id(iu_vals).end()) return {};
       return it->second != 0;

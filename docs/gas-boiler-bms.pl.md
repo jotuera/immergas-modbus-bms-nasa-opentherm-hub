@@ -151,6 +151,15 @@ przełącznik *Żądanie grzania* z `gb_core` wysyła wtedy wybrane żądanie.
 > też grzanie, bo pompa grzeje tylko wtedy, gdy jej panel strefy (Nexis) jest na D+ / D-. `gb_sensors` czyta 768–777
 > jednym blokiem, więc **nie uruchamiaj `gb_mtop` na M TOP, dopóki problem nie zostanie wyjaśniony**. Jeśli masz
 > M TOP, podziel się wynikiem w wątku na forum.
+>
+> **Tylko odczyt, łagodnie (1.18.0):** po wymianie płyty E-BOX pompa przepracowała dobę bez restartu Nexisa przy jednym
+> zapytaniu: rejestry 768–782 jednym blokiem co 2 minuty, podanym przez inżyniera Immergas. Cięższy zestaw (rejestr 0,
+> 768–777 i 782 trzy razy na minutę) znowu restartował panel. Pakiet **`gb_mtop_readonly`** wysyła dokładnie to jedno
+> zapytanie (`gb_mt_interval`, domyślnie 120 s, bez powtórzeń, bez zapisów, P021 = Off) i daje zasilanie, powrót, CWU,
+> temperaturę zewnętrzną, ciśnienie, modulację, obliczone zasilanie i przepływ instalacji. Wczytaj go **samego** z plikiem
+> języka `gb_`: [`examples/immergas-magis-m-top-readonly.yaml`](../examples/immergas-magis-m-top-readonly.yaml). Znaczenia
+> 768–777 pochodzą z mapy kotłów gazowych i nie wszystkie są potwierdzone na M TOP. `gb_mt_register_type: holding`
+> zmienia FC04 na FC03.
 
 **IU23 – kotły IMG-BUS: jeszcze nieobsługiwane.** Interfejs Immergas IU23 (kit 3.029912, instrukcja 1.043047) zamienia
 magistralę pilota IMG-BUS kotła na slave Modbus RTU: 9600 bodów, 8N2, adres 21–36 czterema dipswitchami, zasilany z IMG

@@ -126,24 +126,31 @@ w MAGIS, z tymi różnicami (szczegóły w [mapie PDU F1/F2](ff-nasa-pdu-map.pl.
 
 ## Kocioł gazowy przez IU23, tylko nasłuch (HYBRID)
 
-Pakiet **`trio_iu23`** (1.17.0, [issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11)). W HYBRID 8 sterownik rozmawia z kotłem przez interfejs **IU23** na D+ / D-
+Pakiet **`trio_iu23`** (1.17.0, nazwy i nastawa CO 1.18.0, [issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11)). W HYBRID 8 sterownik rozmawia z kotłem przez interfejs **IU23** na D+ / D-
 (slave 21). Hub i tak tam słucha, więc odczyta kocioł bez bramki OpenTherm, dodatkowego sprzętu i bez wysyłania
-czegokolwiek. **Jeszcze niesprawdzony na urządzeniu** – dekoder przeszedł test na symulowanym ruchu zbudowanym z mapy ze
-zgłoszenia.
+czegokolwiek. Mapę potwierdził tester na HYBRID 8 z VICTRIX TERA 24 Plus V2 (cykle CO i CWU, menu diagnostyczne kotła,
+tryby A26, aktywny skan tylko do odczytu).
 
 | Encje | Status |
 |---|---|
-| zasilanie, powrót, delta T, temperatura CWU, modulacja, nastawa CWU, płomień, CWU aktywna, połączenie | widoczne w nagraniach |
-| CO aktywne, usterka, zezwolenie CO, zezwolenie CWU, rejestr 17 (może kod usterki) | kandydaci |
-| temperatura zewnętrzna, limity CO / CWU, CO2 aktywne, diagnostyka | kandydaci, domyślnie wyłączone |
+| zasilanie, powrót, delta T, temperatura zasobnika CWU, modulacja palnika, żądana temperatura zasilania (= d1.7), żądana nastawa CWU, palnik / ogrzewanie / CWU aktywne, ogrzewanie / CWU włączone, limity nastaw CO / CWU, połączenie | potwierdzone |
+| chłodzenie włączone | potwierdzone, domyślnie wyłączone |
+| usterka kotła, rejestr 17 (może kod usterki) | kandydaci |
+| temperatura zewnętrzna, CO2 aktywne, diagnostyka | kandydaci, domyślnie wyłączone |
 
 - Nie ma własnego UART: załaduj go obok pakietu, który słucha na D+ / D-, i ustaw `iu_uart_id`: `dd_uart` (domyślnie,
   pakiety `dd_`) albo `zl_uart` (`zone_listen` na D+ / D-). Nie na magistrali A26, tam slave 21 to inne urządzenie.
 - Nazwy: dodaj jeden plik `packages/lang/iu_xx.yaml`. Przykład HYBRID ładuje oba; w przykładach ELECTRIC i zone-listen są
   zakomentowane, z opisem, kiedy ich użyć.
-- *Nastawa CWU* to wartość zapisywana przez sterownik: 10 °C w spoczynku, nastawa A26 + 3 °C na starcie CWU, potem nastawa A26.
-- Nastawa CO **nie jest jeszcze znana**. Każdy rejestr i cewka bez encji trafia do logu (tag `iu23`) przy każdej zmianie, więc log
-  jednego cyklu CO na gazie powinien ją pokazać. Wszystkie wartości: [mapa rejestrów](trio-hydro-register-map.pl.md#iu23).
+- Nastawy *żądane* to to, co sterownik wysyła do kotła, a nie ustawienia A26. *Żądana nastawa CWU*: 10 °C w spoczynku,
+  nastawa A26 + 3 °C na starcie CWU, potem nastawa A26.
+- *Włączone* (cewki 1–3, zapisuje sterownik: zima = ogrzewanie + CWU, lato = CWU, + chłodzenie) to nie to samo co
+  *aktywne* (cewki 50–52, stan kotła). CWU zostaje włączona bez względu na wybrane źródło CWU.
+- *Modulacja palnika* spoza 0–100 % (pojawia się po dużych zmianach mocy) nie jest publikowana: zostaje ostatnia poprawna
+  wartość, 0 % przy wyłączonym palniku. Surowa wartość trafia do logu DEBUG.
+- Każdy rejestr i cewka bez encji trafia do logu (tag `iu23`) przy każdej zmianie. Wszystkie wartości:
+  [mapa rejestrów](trio-hydro-register-map.pl.md#iu23).
+- 1.18.0 zmieniła nazwy większości encji (np. *Płomień* → *Palnik pracuje*), więc Home Assistant tworzy je od nowa.
 - Karty nie korzystają z tych encji.
 
 ## Co zrobiłby tester
