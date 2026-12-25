@@ -6,7 +6,7 @@ Powrót do [TRIO HYDRO](trio-hydro.pl.md).
 
 Źródło: nagrania magistral i próby w menu, które FrancescoC87 wykonał na **TRIO HYDRO HYBRID 8** (sterownik 8.11, A26
 2.00), [issue #10](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/10) i [issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11), porównane z mapą MAGIS. **Jedno urządzenie, tylko odczyt** – hub dekoduje
-IU23 (pakiet `trio_iu23`, 1.17.0), rejestry A26 nie mają jeszcze pakietu. *kand.* = kandydat, niepotwierdzony. Adresy dziesiętne, tak jak w ramkach.
+IU23 (pakiet `trio_iu23`, 1.17.0), rejestry A26 można czytać przez eksperymentalną [bramkę](trio-hydro.pl.md#a26-gateway) (`trio_a26_gateway`, 1.19.0), jeszcze bez encji. *kand.* = kandydat, niepotwierdzony. Adresy dziesiętne, tak jak w ramkach.
 
 ## Magistrala A26 – T+ / T- (X105)
 

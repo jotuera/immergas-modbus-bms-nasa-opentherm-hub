@@ -1,0 +1,220 @@
+# Immergas TRIO HYDRO - package "trio_a26_gateway": the hub IN SERIES on T+ / T- between the A26 panel and the indoor
+# unit's controller (EXPERIMENTAL, 1.19.0)
+# Two RS485 segments: A26 <-> Isolated RS485 Unit on Port C | AtomS3 | Isolated RS485 Unit on Port B <-> controller.
+# The A26 stays the master. Every frame goes on unchanged in both directions (a whole frame is received, then sent on:
+# about one frame time of delay, ~5 ms for a request, up to ~25 ms for a long reply). An echo of the transceiver, if it
+# has one, is dropped.
+# "Read extra blocks" (OFF by default): the gateway adds its own reads - FC03 only, at most ONE after each A26
+# transaction, 40 ms into the ~300 ms of silence, never while the A26 is silent. An A26 frame that arrives during such a
+# read waits for its end ("Delayed A26 frames", "Max. added delay"). A block the controller refuses is not asked again.
+# The component has no write path: it cannot build any other request. Writes of the A26 pass through and are logged.
+# While this Atom is off, restarting or being updated, the A26 is cut off from the controller (it shows a communication
+# fault). Keep the wiring easy to put back to a direct connection - docs/trio-hydro.md#a26-gateway.
+# Part of jotuera/immergas-modbus-bms-nasa-opentherm-hub (PolyForm Noncommercial 1.0.0). Loaded by the main YAML through `packages:`.
+# Substitutions, ids and log tag start with tg_ / tg so it can sit next to the other packages on one device.
+
+substitutions:
+  tg_name_prefix: "Immergas A26 GW - "
+  tg_panel_tx_pin: GPIO5       # Port C -> RS485 unit wired to the A26
+  tg_panel_rx_pin: GPIO6
+  tg_unit_tx_pin: GPIO7        # Port B -> RS485 unit wired to the controller (X105 of the indoor unit)
+  tg_unit_rx_pin: GPIO8
+  tg_baud_rate: "19200"        # T+ / T- on a TRIO HYDRO: 19200 8E1, controller = slave 21 (issues #8, #10)
+  tg_parity: EVEN
+  tg_stop_bits: "1"
+  tg_address: "21"
+
+uart:
+  - id: tg_panel_uart
+    tx_pin: ${tg_panel_tx_pin}
+    rx_pin: ${tg_panel_rx_pin}
+    baud_rate: ${tg_baud_rate}
+    data_bits: 8
+    parity: ${tg_parity}
+    stop_bits: ${tg_stop_bits}
+    rx_buffer_size: 1024
+    rx_full_threshold: 4        # bytes reach the gateway every ~2 ms, not every ~5 ms
+  - id: tg_unit_uart
+    tx_pin: ${tg_unit_tx_pin}
+    rx_pin: ${tg_unit_rx_pin}
+    baud_rate: ${tg_baud_rate}
+    data_bits: 8
+    parity: ${tg_parity}
+    stop_bits: ${tg_stop_bits}
+    rx_buffer_size: 1024
+    rx_full_threshold: 4        # bytes reach the gateway every ~2 ms, not every ~5 ms
+
+trio_gateway:
+  id: tg_gateway
+  panel_uart: tg_panel_uart
+  unit_uart: tg_unit_uart
+  baud_rate: ${tg_baud_rate}
+  address: ${tg_address}
+  # Blocks of the "Read extra blocks" switch, from the register map (docs/trio-hydro-register-map.md). The A26 asks for
+  # most of them only while their menu is open. More blocks: add a `trio_gateway: poll:` list in the main YAML.
+  poll:
+    - {register: 2000, count: 17, interval: 30s}    # mode, flags, room, zone 1, setpoints
+    - {register: 2090, count: 6, interval: 30s}     # DHW state, setpoint
+    - {register: 2100, count: 1, interval: 30s}     # fault code
+    - {register: 3000, count: 7, interval: 30s}     # heat pump outlet / return, outdoor, setpoints, zone flow
+    - {register: 3016, count: 5, interval: 30s}     # DHW, power %, mode, COP
+    - {register: 3027, count: 8, interval: 60s}     # integration, 3-way valve, boiler flow, firmware, hours
+    - {register: 4551, count: 18, interval: 30s}    # heat pump block, as the A26 reads it
+    - {register: 4591, count: 1, interval: 60s}     # heat pump setpoint
+
+switch:
+  - platform: template
+    name: "${tg_name_prefix}Read extra blocks"
+    id: tg_poll
+    icon: mdi:database-search-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tg_gateway).set_poll_enabled(true);
+    turn_off_action:
+      - lambda: id(tg_gateway).set_poll_enabled(false);
+  - platform: template
+    name: "${tg_name_prefix}Log raw frames"
+    id: tg_log_frames
+    icon: mdi:script-text-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_on_action:
+      - lambda: id(tg_gateway).set_log_frames(true);
+    turn_off_action:
+      - lambda: id(tg_gateway).set_log_frames(false);
+  - platform: template
+    name: "${tg_name_prefix}Log new registers"
+    id: tg_log_new
+    icon: mdi:new-box
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(tg_gateway).set_log_new(true);
+    turn_off_action:
+      - lambda: id(tg_gateway).set_log_new(false);
+
+button:
+  - platform: template
+    name: "${tg_name_prefix}Dump register table"
+    icon: mdi:table-arrow-down
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(tg_gateway).dump_table();
+  - platform: template
+    name: "${tg_name_prefix}Clear register table"
+    icon: mdi:table-remove
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(tg_gateway).clear_table();
+
+binary_sensor:
+  - platform: template
+    name: "${tg_name_prefix}A26 active"
+    icon: mdi:remote
+    device_class: connectivity
+    entity_category: diagnostic
+    lambda: return id(tg_gateway).panel_active();
+  - platform: template
+    name: "${tg_name_prefix}Controller answering"
+    icon: mdi:lan-connect
+    device_class: connectivity
+    entity_category: diagnostic
+    lambda: return id(tg_gateway).unit_answering();
+
+sensor:
+  - platform: template
+    name: "${tg_name_prefix}A26 frames"
+    icon: mdi:arrow-right-bold-outline
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(tg_gateway).panel_frames();
+  - platform: template
+    name: "${tg_name_prefix}Controller frames"
+    icon: mdi:arrow-left-bold-outline
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(tg_gateway).unit_frames();
+  - platform: template
+    name: "${tg_name_prefix}CRC errors"
+    icon: mdi:alert-circle-outline
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(tg_gateway).crc_errors();
+  - platform: template
+    name: "${tg_name_prefix}Echo bytes dropped"
+    icon: mdi:repeat
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 60s
+    disabled_by_default: true
+    lambda: return id(tg_gateway).echo_bytes();
+  - platform: template
+    name: "${tg_name_prefix}Controller response time"
+    icon: mdi:timer-outline
+    entity_category: diagnostic
+    state_class: measurement
+    unit_of_measurement: ms
+    accuracy_decimals: 1
+    update_interval: 30s
+    lambda: return id(tg_gateway).response_ms();
+  - platform: template
+    name: "${tg_name_prefix}Controller response time max."
+    icon: mdi:timer-alert-outline
+    entity_category: diagnostic
+    state_class: measurement
+    unit_of_measurement: ms
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(tg_gateway).response_max_ms();
+  - platform: template
+    name: "${tg_name_prefix}Gateway reads OK"
+    icon: mdi:database-check-outline
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(tg_gateway).own_ok();
+  - platform: template
+    name: "${tg_name_prefix}Gateway reads failed"
+    icon: mdi:database-alert-outline
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(tg_gateway).own_failed();
+  - platform: template
+    name: "${tg_name_prefix}Delayed A26 frames"
+    icon: mdi:timer-sand
+    entity_category: diagnostic
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(tg_gateway).delayed();
+  - platform: template
+    name: "${tg_name_prefix}Max. added delay"
+    icon: mdi:timer-sand-complete
+    entity_category: diagnostic
+    state_class: measurement
+    unit_of_measurement: ms
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(tg_gateway).max_delay_ms();
+  - platform: template
+    name: "${tg_name_prefix}Registers seen"
+    icon: mdi:table
+    entity_category: diagnostic
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: return id(tg_gateway).registers();

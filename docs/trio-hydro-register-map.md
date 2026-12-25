@@ -6,7 +6,7 @@ Back to [TRIO HYDRO](trio-hydro.md).
 
 Source: the bus captures and menu tests FrancescoC87 made on a **TRIO HYDRO HYBRID 8** (controller 8.11, A26 2.00),
 [issue #10](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/10) and [issue #11](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/11), compared with the MAGIS map. **One unit, reading only** – the hub decodes
-the IU23 (package `trio_iu23`, 1.17.0), the A26 registers have no package yet. *cand.* = a candidate, not confirmed. Addresses are decimal, as sent in the frames.
+the IU23 (package `trio_iu23`, 1.17.0), the A26 registers can be read through the experimental [gateway](trio-hydro.md#a26-gateway) (`trio_a26_gateway`, 1.19.0), no entities yet. *cand.* = a candidate, not confirmed. Addresses are decimal, as sent in the frames.
 
 ## A26 bus – T+ / T- (X105)
 

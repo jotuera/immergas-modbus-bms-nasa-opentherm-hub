@@ -23,7 +23,7 @@ Według instrukcji Immergasa *TRIO HYDRO 5-8-12*, *TRIO HYDRO sistema HYBRID 5-8
 | Jednostka zewnętrzna UE HYDRO HP ↔ płytka interfejsu jednostki zewnętrznej (A22) | **Samsung NASA, F1 / F2** | zaciski F1 / F2, przyciski K1–K4 z wyświetlaczem 7-segmentowym (Tx / Rx), błędy 101 / 201 / 202 / 203 – monoblok Samsung EHS | pakiety `f1f2_`, najpierw nasłuch (jak w MAGIS PRO / COMBO V2) |
 | Jednostka wewnętrzna ↔ kocioł (tylko HYBRID) | **OpenTherm**, zaciski kotła 41 – 44 | „Comunicazione OT con caldaia”; w HYBRID 8 sterownik rozmawia z konwerterem **IU23** po D+ / D- (slave 21), a IU23 z kotłem (issue #11) | pakiety `ot_` jako **bramka**: jednostka wewnętrzna zostaje masterem, hub siedzi pośrodku |
 | Jednostka wewnętrzna ↔ urządzenia strefowe (panel strefy, czujnik T / H, Dominus V2) – **D+ / D- / GND, X102** | **Modbus RTU, 9600 8E1**, jednostka wewnętrzna = master | adres panelu strefy **41** (strefa 1) / **42** (strefa 2), czujniki T / H 131 / 132 | hipoteza: ten sam protokół panelu strefy (0x29), który hub emuluje na D+ / D- w MAGIS (pakiety `dd_`) |
-| Jednostka wewnętrzna ↔ panel A26 – **T+ / T-, X105** (+Vdc / GND zasilają A26) | **Modbus RTU, 19200 8E1**, **A26 = master**, jednostka wewnętrzna = slave 21 (issues #8, #10) | płyta jednostki wewnętrznej przedstawia się jako MAGIS PRO V2 (*Modello PdC* = Pro 9 V2, oprogramowanie 8.11), w którym T- / T+ to port BMS (9600 8N2) | **tylko nasłuch** (`zone_listen`), bez mastera `tt_` obok; [mapa rejestrów](trio-hydro-register-map.pl.md) |
+| Jednostka wewnętrzna ↔ panel A26 – **T+ / T-, X105** (+Vdc / GND zasilają A26) | **Modbus RTU, 19200 8E1**, **A26 = master**, jednostka wewnętrzna = slave 21 (issues #8, #10) | płyta jednostki wewnętrznej przedstawia się jako MAGIS PRO V2 (*Modello PdC* = Pro 9 V2, oprogramowanie 8.11), w którym T- / T+ to port BMS (9600 8N2) | **tylko nasłuch** (`zone_listen`), bez mastera `tt_` obok; eksperymentalna [bramka szeregowa](#a26-gateway) (1.19.0); [mapa rejestrów](trio-hydro-register-map.pl.md) |
 | Płytka interfejsu A22 ↔ płytka główna | Modbus RS485, wewnętrzny | błąd 111 „Errore di comunicazione MODBUS” | nieużywany |
 
 Jednostka wewnętrzna ma też parametr *Definizione impianto → Supervisione impianto = NO / Domin / BMS*. Instrukcje nie
@@ -66,6 +66,7 @@ PortABC.
 |---|---|
 | **Pierwszy test** – tylko F1/F2, tylko nasłuch, bez PortABC (ELECTRIC i HYBRID) | [`examples/immergas-trio-hydro-f1f2-listen.yaml`](../examples/immergas-trio-hydro-f1f2-listen.yaml) ([otwórz na GitHubie](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-f1f2-listen.yaml) · [pobierz (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-f1f2-listen.yaml)) |
 | **Magistrala panelu A26 (T+ / T-), tylko nasłuch** – PortABC, moduł RS485 na porcie C, bez pinu TX (19200 8E1; dla D+ / D- ustaw `zl_baud_rate: "9600"`) | [`examples/immergas-trio-hydro-zone-listen.yaml`](../examples/immergas-trio-hydro-zone-listen.yaml) ([otwórz na GitHubie](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-zone-listen.yaml) · [pobierz (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-zone-listen.yaml)) |
+| **Bramka A26 (T+ / T-), eksperymentalna** – **drugi** AtomS3 Lite + PortABC, dwa moduły RS485 szeregowo (port C → A26, port B → sterownik), tylko odczyt | [`examples/immergas-trio-hydro-a26-gateway.yaml`](../examples/immergas-trio-hydro-a26-gateway.yaml) ([otwórz na GitHubie](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-a26-gateway.yaml) · [pobierz (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-a26-gateway.yaml)) |
 | **HYBRID** – bramka OpenTherm + F1/F2 + magistrala strefowa | [`examples/immergas-trio-hydro.yaml`](../examples/immergas-trio-hydro.yaml) ([otwórz na GitHubie](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro.yaml) · [pobierz (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro.yaml)) |
 | **ELECTRIC** – F1/F2 + magistrala strefowa | [`examples/immergas-trio-hydro-electric.yaml`](../examples/immergas-trio-hydro-electric.yaml) ([otwórz na GitHubie](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-electric.yaml) · [pobierz (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-electric.yaml)) |
 
@@ -152,6 +153,47 @@ tryby A26, aktywny skan tylko do odczytu).
   [mapa rejestrów](trio-hydro-register-map.pl.md#iu23).
 - 1.18.0 zmieniła nazwy większości encji (np. *Płomień* → *Palnik pracuje*), więc Home Assistant tworzy je od nowa.
 - Karty nie korzystają z tych encji.
+
+<a id="a26-gateway"></a>
+
+## Bramka A26, eksperymentalna (1.19.0)
+
+Pakiet **`trio_a26_gateway`** z komponentem **`trio_gateway`** ([issue #10](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/10)). Nasłuch widzi większość wartości tylko wtedy,
+gdy ich menu na A26 jest otwarte. Bramka jest wpięta **szeregowo** w T+ / T- i może sama o nie zapytać sterownik.
+
+```
+A26 ── T+ / T- ── moduł RS485 (port C) ─ AtomS3 Lite ─ moduł RS485 (port B) ── T+ / T- ── sterownik (X105)
+```
+
+- **Osobne urządzenie:** drugi AtomS3 Lite + ATOMIC PortABC + dwa M5Stack Isolated RS485 Unit, własne zasilanie USB.
+  ESP32-S3 ma trzy UART-y; w hubie HYBRID wszystkie są zajęte. Ten hub zostaje bez zmian.
+- **Podłączenie:** przetnij T+ / T- między A26 a X105. Strona A26 do modułu na porcie C (TX G5 / RX G6), strona sterownika
+  do modułu na porcie B (TX G7 / RX G8), na obu T- → A i T+ → B, bez rezystora. **+Vdc / GND panelu A26 zostają
+  połączone bezpośrednio**, bramka nie zasila A26.
+- **Przekazywanie:** A26 zostaje masterem. Każda ramka jest odbierana w całości i wysyłana dalej bez zmian, w obu
+  kierunkach (opóźnienie ok. jednej długości ramki: ~5 ms zapytanie, do ~25 ms długa odpowiedź). Ramki z błędnym CRC też
+  idą dalej i są liczone. Jeśli moduł słyszy własne nadawanie, echo jest odrzucane.
+- **Read extra blocks** (przełącznik, domyślnie **wyłączony**): najwyżej **jeden** odczyt FC03 po każdej transakcji A26,
+  40 ms po jej końcu, w ~300 ms ciszy, i żadnego, gdy A26 milczy. Ramka A26, która przyjdzie w trakcie takiego odczytu,
+  czeka na jego koniec (*Delayed A26 frames*, *Max. added delay*). Blok odrzucony przez sterownik (wyjątek) nie jest
+  pytany ponownie do restartu. Bloki są w pakiecie (2000–2016, 2090–2095, 2100, 3000–3006, 3016–3020, 3027–3034,
+  4551–4568, 4591).
+- **Brak ścieżki zapisu:** komponent umie zbudować tylko zapytanie FC03. Zapisy samego A26 przechodzą i trafiają do logu
+  (`WRITE`).
+- **Log i tabela rejestrów** jak w `zone_listen` (tag `tg`): `POLL`, `NEW`, `CHG`, `WRITE`, `EXC`, *Dump register table*;
+  *Log raw frames* pokazuje każdą ramkę z kierunkiem (`A26 >`, `UNIT<`, `GW  >`, `GW  <`) na poziomie DEBUG.
+- **Diagnostyka:** ramki A26 / sterownika, błędy CRC, *Controller response time* (koniec zapytania → cała odpowiedź,
+  mierzone na urządzeniu), odczyty bramki OK / nieudane, liczba rejestrów, *A26 active*, *Controller answering*.
+- **Na razie bez encji z wartościami.** Sensory template mogą czytać tabelę: `id(tg_gateway).value(3000, 0.1, true)`
+  (rejestr, skala, ze znakiem; `NAN`, gdy jeszcze nie widziany). Encje dla znanych rejestrów będą w kolejnym wydaniu.
+
+> ⚠️ Gdy bramka jest wyłączona, restartuje się albo jest aktualizowana, **A26 jest odcięty od sterownika** i pokazuje
+> błąd komunikacji. Zrób podłączenie tak, żeby łatwo wrócić do bezpośredniego (np. listwa, na której obie pary T+ / T-
+> da się znów połączyć) i aktualizuj bramkę wtedy, gdy ogrzewanie może poczekać minutę.
+
+Pierwszy test: wgraj z wyłączonym *Read extra blocks*. *A26 frames* i *Controller frames* rosną w tym samym tempie,
+*CRC errors* zostaje 0, A26 działa jak wcześniej → wtedy włącz *Read extra blocks* i obserwuj *Gateway reads failed* oraz
+*Max. added delay*.
 
 ## Co zrobiłby tester
 

@@ -23,7 +23,7 @@ From the Immergas manuals *TRIO HYDRO 5-8-12*, *TRIO HYDRO sistema HYBRID 5-8-12
 | Outdoor unit UE HYDRO HP ↔ outdoor-unit interface board (A22) | **Samsung NASA, F1 / F2** | terminals F1 / F2, keys K1–K4 with a 7-segment display (Tx / Rx), errors 101 / 201 / 202 / 203 – a Samsung EHS monoblock | `f1f2_` packages, listen first (as on the MAGIS PRO / COMBO V2) |
 | Indoor unit ↔ boiler (HYBRID only) | **OpenTherm**, boiler terminals 41 – 44 | "Comunicazione OT con caldaia"; on a HYBRID 8 the controller talks to an **IU23** converter over D+ / D- (slave 21), and the IU23 to the boiler (issue #11) | `ot_` packages as a **gateway**: the indoor unit stays the master, the hub sits in between |
 | Indoor unit ↔ zone devices (zone panel, T / H sensor, Dominus V2) – **D+ / D- / GND, X102** | **Modbus RTU, 9600 8E1**, indoor unit = master | zone panel address **41** (zone 1) / **42** (zone 2), T / H sensors 131 / 132 | hypothesis: the same zone panel protocol (0x29) the hub emulates on the MAGIS D+ / D- (`dd_` packages) |
-| Indoor unit ↔ A26 remote panel – **T+ / T-, X105** (+Vdc / GND supply the A26) | **Modbus RTU, 19200 8E1**, **A26 = master**, indoor unit = slave 21 (issues #8, #10) | the indoor board reports itself as a MAGIS PRO V2 (*Modello PdC* = Pro 9 V2, software 8.11), where T- / T+ is the BMS port (9600 8N2) | **listen only** (`zone_listen`), no `tt_` master next to it; [register map](trio-hydro-register-map.md) |
+| Indoor unit ↔ A26 remote panel – **T+ / T-, X105** (+Vdc / GND supply the A26) | **Modbus RTU, 19200 8E1**, **A26 = master**, indoor unit = slave 21 (issues #8, #10) | the indoor board reports itself as a MAGIS PRO V2 (*Modello PdC* = Pro 9 V2, software 8.11), where T- / T+ is the BMS port (9600 8N2) | **listen only** (`zone_listen`), no `tt_` master next to it; experimental [gateway in series](#a26-gateway) (1.19.0); [register map](trio-hydro-register-map.md) |
 | Interface board A22 ↔ main board | Modbus RS485, internal | error 111 "Errore di comunicazione MODBUS" | not used |
 
 The indoor unit also has the parameter *Definizione impianto → Supervisione impianto = NO / Domin / BMS*. The manuals
@@ -66,6 +66,7 @@ PortABC.
 |---|---|
 | **First test** – F1/F2 only, listen only, no PortABC (ELECTRIC and HYBRID) | [`examples/immergas-trio-hydro-f1f2-listen.yaml`](../examples/immergas-trio-hydro-f1f2-listen.yaml) ([open on GitHub](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-f1f2-listen.yaml) · [download (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-f1f2-listen.yaml)) |
 | **A26 panel bus (T+ / T-), listen only** – PortABC, RS485 unit on port C, no TX pin (19200 8E1; for D+ / D- set `zl_baud_rate: "9600"`) | [`examples/immergas-trio-hydro-zone-listen.yaml`](../examples/immergas-trio-hydro-zone-listen.yaml) ([open on GitHub](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-zone-listen.yaml) · [download (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-zone-listen.yaml)) |
+| **A26 gateway (T+ / T-), experimental** – a **second** AtomS3 Lite + PortABC, two RS485 units in series (port C → A26, port B → controller), read only | [`examples/immergas-trio-hydro-a26-gateway.yaml`](../examples/immergas-trio-hydro-a26-gateway.yaml) ([open on GitHub](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-a26-gateway.yaml) · [download (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-a26-gateway.yaml)) |
 | **HYBRID** – OpenTherm gateway + F1/F2 + zone bus | [`examples/immergas-trio-hydro.yaml`](../examples/immergas-trio-hydro.yaml) ([open on GitHub](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro.yaml) · [download (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro.yaml)) |
 | **ELECTRIC** – F1/F2 + zone bus | [`examples/immergas-trio-hydro-electric.yaml`](../examples/immergas-trio-hydro-electric.yaml) ([open on GitHub](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/blob/main/examples/immergas-trio-hydro-electric.yaml) · [download (raw)](https://raw.githubusercontent.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/main/examples/immergas-trio-hydro-electric.yaml)) |
 
@@ -150,6 +151,46 @@ the boiler's diagnostic menu, the A26 modes, an active read-only scan).
   [register map](trio-hydro-register-map.md#iu23).
 - 1.18.0 renamed most entities (e.g. *Flame* → *Burner active*), so Home Assistant creates them anew.
 - The cards do not use these entities.
+
+<a id="a26-gateway"></a>
+
+## A26 gateway, experimental (1.19.0)
+
+Package **`trio_a26_gateway`** with the component **`trio_gateway`** ([issue #10](https://github.com/jotuera/immergas-modbus-bms-nasa-opentherm-hub/issues/10)). The listener sees most values only while
+their A26 menu is open. The gateway sits **in series** on T+ / T- and can ask the controller for them itself.
+
+```
+A26 ── T+ / T- ── RS485 unit (port C) ─ AtomS3 Lite ─ RS485 unit (port B) ── T+ / T- ── controller (X105)
+```
+
+- **A separate device:** a second AtomS3 Lite + ATOMIC PortABC + two M5Stack Isolated RS485 Units, its own USB supply.
+  The ESP32-S3 has three UARTs; on the HYBRID hub they are all in use. That hub stays as it is.
+- **Wiring:** cut T+ / T- between the A26 and X105. The A26 side goes to the unit on port C (TX G5 / RX G6), the controller
+  side to the unit on port B (TX G7 / RX G8), T- → A and T+ → B on both, no resistor. **+Vdc / GND of the A26 stay
+  connected directly**, the gateway does not supply the A26.
+- **Pass-through:** the A26 stays the master. Every frame is received whole and sent on unchanged, in both directions
+  (about one frame time of delay: ~5 ms for a request, up to ~25 ms for a long reply). Frames with a bad CRC are passed on
+  too and counted. If a transceiver hears its own transmission, the echo is dropped.
+- **Read extra blocks** (switch, **off** by default): at most **one** FC03 read after each A26 transaction, 40 ms into the
+  ~300 ms of silence, and none while the A26 is silent. An A26 frame that arrives during such a read waits for its end
+  (*Delayed A26 frames*, *Max. added delay*). A block the controller refuses (exception) is not asked again until a
+  restart. The blocks are in the package (2000–2016, 2090–2095, 2100, 3000–3006, 3016–3020, 3027–3034, 4551–4568, 4591).
+- **No write path:** the component can only build an FC03 request. The A26's own writes pass through and are logged
+  (`WRITE`).
+- **Log and register table** as in `zone_listen` (tag `tg`): `POLL`, `NEW`, `CHG`, `WRITE`, `EXC`, *Dump register table*;
+  *Log raw frames* shows every frame with its direction (`A26 >`, `UNIT<`, `GW  >`, `GW  <`) at DEBUG level.
+- **Diagnostics:** A26 / controller frames, CRC errors, *Controller response time* (end of the request → whole reply,
+  measured on the device), gateway reads OK / failed, registers seen, *A26 active*, *Controller answering*.
+- **No value entities yet.** Template sensors can read the table: `id(tg_gateway).value(3000, 0.1, true)` (register,
+  scale, signed; `NAN` when not seen yet). Entities for the known registers come in a later release.
+
+> ⚠️ While the gateway is off, restarting or being updated, the **A26 is cut off from the controller** and shows a
+> communication fault. Keep the wiring easy to put back to a direct connection (e.g. a terminal block where the two
+> T+ / T- pairs can be joined again), and update the gateway when the heating can wait a minute.
+
+First test: flash with *Read extra blocks* off. *A26 frames* and *Controller frames* grow at the same pace, *CRC errors*
+stays at 0, the A26 works as before → then turn *Read extra blocks* on and watch *Gateway reads failed* and *Max. added
+delay*.
 
 ## What a tester would do
 
