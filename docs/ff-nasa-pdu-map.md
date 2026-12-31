@@ -243,7 +243,7 @@ A26 panel, an external meter on the outdoor unit and Samsung's `NASA.ptc`. Since
 
 | PDU | src | key | name (EN) | dec | unit | notes |
 |---|---|---|---|---|---|---|
-| `0x82DF` | outdoor | `odu_water_in` | Outdoor Unit Water In TW1 (82DF) | temp | °C | Within 0.05 K of `0x4236`, every ~11 s (indoor ~40 s). 65036 on a Magis. |
+| `0x82DF` | outdoor | `odu_water_in` | Outdoor Unit Water In TW1 (82DF) | temp | °C | Within 0.05 K of `0x4236`, every ~11 s (indoor ~40 s). 65036 on a Magis and on an AUDAX PRO 9 V2 (TRIO PACK ELECTRIC 9, issue #12). |
 | `0x82E0` | outdoor | `odu_water_out` | Outdoor Unit Water Out TW2 (82E0) | temp | °C | Within 0.05 K of `0x4238`. *Flow Temp Delta (outdoor unit sensors)* = 82E0 − 82DF. |
 | `0x82DE` | outdoor | `odu_eva_in` | Outdoor Unit EVA In (82DE) | temp | °C | Within 0.07 K of `0x4205`. |
 | `0x4002` | indoor | `operation_mode_real` | Indoor Actual Operation Mode | raw | | The mode really running (`0x4001` = requested); text sensor `operation_mode_real_text`. |
@@ -325,9 +325,10 @@ A26 panel, an external meter on the outdoor unit and Samsung's `NASA.ptc`. Since
 - **TRIO profile (1.16.0):** the outdoor water sensors `0x82E0` / `0x82DF` / `0x82DE` (every ~11 s) and *Flow Temp
   Delta (outdoor unit sensors)* are enabled; the indoor `0x4238` / `0x4204` / `0x4236` / `0x4205` (same values, every
   ~40 s), the indoor *Flow Temp Delta* and *Water Pump* (`0x4089`) are disabled by default in the TRIO examples.
-  `f1f2_trio_fsv` polls 4013, 4051–4053, 5051, 5011–5019.
+  `f1f2_trio_fsv` polls 4013, 4051–4053, 5051, 5011–5019. With an outdoor unit that sends 65036 for the water
+  sensors (AUDAX PRO 9 V2, issue #12) use the indoor sensors instead.
 
 ## Not present on a Magis Combo
 
-Always 65535 or never sent on this install (kept out of the default config): pressures `0x8206/0x8208`, suction `0x821A`, saturation temps `0x829F/0x82A0`, EVI / double tube / DSH `0x821C/0x821E/0x8220/0x827A`, compressor 2 `0x8276`, ODU water sensors `0x82DE-0x82E0` (65036; a TRIO HYDRO sends them, see above), `0x4206`, `0x423E`, FR control `0x42F1`.
+Always 65535 or never sent on this install (kept out of the default config): pressures `0x8206/0x8208`, suction `0x821A`, saturation temps `0x829F/0x82A0`, EVI / double tube / DSH `0x821C/0x821E/0x8220/0x827A`, compressor 2 `0x8276`, ODU water sensors `0x82DE-0x82E0` (65036; a TRIO HYDRO HYBRID 8 sends them, an AUDAX PRO 9 V2 does not, see above), `0x4206`, `0x423E`, FR control `0x42F1`.
 `0x42D4`, `0x42D6`, `0x42E9`, `0x4426`, `0x4427` are in the catalog but not broadcast on a Magis Combo, and a READ returns "not available" (65535 / 0xFFFFFFFF) - the MIM board has no flow meter or heat metering (the Immergas board handles the pump and flow). They may work on other installs. On a Magis use the flow from the T-/T+ (BMS) bus (D14).

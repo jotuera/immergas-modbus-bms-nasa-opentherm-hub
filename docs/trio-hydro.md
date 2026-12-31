@@ -118,6 +118,10 @@ on the MAGIS, with these differences (details in the [F1/F2 PDU map](ff-nasa-pdu
 - **Water temperatures from the outdoor unit** (1.16.0): `0x82E0` / `0x82DF` / `0x82DE` and *Flow Temp Delta (outdoor
   unit sensors)* are the default, because they update every ~11 s. The indoor `0x4238` / `0x4204` / `0x4236` /
   `0x4205` carry the same values every ~40 s and are hidden by default, with the indoor *Flow Temp Delta*.
+  **Depends on the outdoor unit:** on a TRIO PACK ELECTRIC 9 with an AUDAX PRO 9 V2 the outdoor unit sends
+  `0x82DE` / `0x82DF` / `0x82E0` as 65036 (no sensor), as on a MAGIS (issue #12). If *Outdoor Unit Water In / Out*
+  stay unknown, enable the indoor sensors and the indoor *Flow Temp Delta* (remove the `disabled_by_default`
+  overrides in your YAML) and hide the outdoor ones.
 - **Hidden by default** (1.15.0): *Water Pump* (`0x4089`, stays 0 on a TRIO).
 - Existing entities in Home Assistant keep their enabled / disabled state: change them under Settings → Devices.
 

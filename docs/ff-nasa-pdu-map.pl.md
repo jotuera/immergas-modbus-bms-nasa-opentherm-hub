@@ -243,7 +243,7 @@ ramki porównane z panelem A26, zewnętrznym licznikiem jednostki zewnętrznej i
 
 | PDU | src | key | nazwa (EN) | dec | jedn. | uwagi |
 |---|---|---|---|---|---|---|
-| `0x82DF` | outdoor | `odu_water_in` | Outdoor Unit Water In TW1 (82DF) | temp | °C | Do 0,05 K od `0x4236`, co ~11 s (wewnętrzna co ~40 s). W Magisie 65036. |
+| `0x82DF` | outdoor | `odu_water_in` | Outdoor Unit Water In TW1 (82DF) | temp | °C | Do 0,05 K od `0x4236`, co ~11 s (wewnętrzna co ~40 s). 65036 w Magisie i w AUDAX PRO 9 V2 (TRIO PACK ELECTRIC 9, issue #12). |
 | `0x82E0` | outdoor | `odu_water_out` | Outdoor Unit Water Out TW2 (82E0) | temp | °C | Do 0,05 K od `0x4238`. *Różnica temperatur zasilania i powrotu (czujniki jedn. zewn.)* = 82E0 − 82DF. |
 | `0x82DE` | outdoor | `odu_eva_in` | Outdoor Unit EVA In (82DE) | temp | °C | Do 0,07 K od `0x4205`. |
 | `0x4002` | indoor | `operation_mode_real` | Indoor Actual Operation Mode | raw | | Tryb, który naprawdę działa (`0x4001` = żądany); czujnik tekstowy `operation_mode_real_text`. |
@@ -328,9 +328,10 @@ ramki porównane z panelem A26, zewnętrznym licznikiem jednostki zewnętrznej i
 - **Profil TRIO (1.16.0):** czujniki wody jednostki zewnętrznej `0x82E0` / `0x82DF` / `0x82DE` (co ~11 s) i *Różnica
   temperatur zasilania i powrotu (czujniki jedn. zewn.)* są włączone; wewnętrzne `0x4238` / `0x4204` / `0x4236` /
   `0x4205` (te same wartości, co ~40 s), różnica z czujników wewnętrznych i *Pompa wody* (`0x4089`) są domyślnie
-  wyłączone w przykładach TRIO. `f1f2_trio_fsv` odpytuje 4013, 4051–4053, 5051, 5011–5019.
+  wyłączone w przykładach TRIO. `f1f2_trio_fsv` odpytuje 4013, 4051–4053, 5051, 5011–5019. Przy jednostce
+  zewnętrznej, która wysyła 65036 dla czujników wody (AUDAX PRO 9 V2, issue #12), używaj czujników wewnętrznych.
 
 ## Nieobecne w Magisie Combo
 
-Na tej instalacji zawsze 65535 albo nigdy niewysyłane (dlatego poza domyślną konfiguracją): ciśnienia `0x8206/0x8208`, ssanie `0x821A`, temperatury nasycenia `0x829F/0x82A0`, EVI / podwójna rura / DSH `0x821C/0x821E/0x8220/0x827A`, sprężarka 2 `0x8276`, czujniki wody ODU `0x82DE-0x82E0` (65036; TRIO HYDRO je wysyła, patrz wyżej), `0x4206`, `0x423E`, FR control `0x42F1`.
+Na tej instalacji zawsze 65535 albo nigdy niewysyłane (dlatego poza domyślną konfiguracją): ciśnienia `0x8206/0x8208`, ssanie `0x821A`, temperatury nasycenia `0x829F/0x82A0`, EVI / podwójna rura / DSH `0x821C/0x821E/0x8220/0x827A`, sprężarka 2 `0x8276`, czujniki wody ODU `0x82DE-0x82E0` (65036; TRIO HYDRO HYBRID 8 je wysyła, AUDAX PRO 9 V2 nie, patrz wyżej), `0x4206`, `0x423E`, FR control `0x42F1`.
 `0x42D4`, `0x42D6`, `0x42E9`, `0x4426`, `0x4427` są w katalogu, ale Magis Combo ich nie rozgłasza, a READ zwraca "niedostępne" (65535 / 0xFFFFFFFF) - płytka MIM nie ma przepływomierza ani pomiaru ciepła (pompą i przepływem zajmuje się płytka Immergasa). Na innych instalacjach mogą działać. Na Magisie bierz przepływ z magistrali T-/T+ (BMS) (D14).

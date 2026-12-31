@@ -120,6 +120,10 @@ w MAGIS, z tymi różnicami (szczegóły w [mapie PDU F1/F2](ff-nasa-pdu-map.pl.
 - **Temperatury wody z jednostki zewnętrznej** (1.16.0): domyślne są `0x82E0` / `0x82DF` / `0x82DE` i *Różnica
   temperatur zasilania i powrotu (czujniki jedn. zewn.)*, bo odświeżają się co ~11 s. Wewnętrzne `0x4238` / `0x4204` /
   `0x4236` / `0x4205` mają te same wartości co ~40 s i są domyślnie ukryte, razem z różnicą z czujników wewnętrznych.
+  **Zależy od jednostki zewnętrznej:** w TRIO PACK ELECTRIC 9 z AUDAX PRO 9 V2 jednostka zewnętrzna wysyła
+  `0x82DE` / `0x82DF` / `0x82E0` jako 65036 (brak czujnika), tak jak w MAGIS (issue #12). Jeśli *Outdoor Unit Water
+  In / Out* zostają nieznane, włącz czujniki wewnętrzne i różnicę z czujników wewnętrznych (usuń nadpisania
+  `disabled_by_default` w swoim YAML-u) i ukryj zewnętrzne.
 - **Domyślnie ukryta** (1.15.0): *Pompa wody* (`0x4089`, w TRIO stoi na 0).
 - Istniejące encje w Home Assistancie zachowują swój stan (włączona / wyłączona): zmienisz go w Ustawienia → Urządzenia.
 
